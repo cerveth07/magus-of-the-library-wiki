@@ -1,0 +1,51 @@
+---
+/** 全局 SVG 定义：拱形裁切路径、印章粗糙滤镜。每页只输出一次。 */
+---
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <clipPath id="arch-clip" clipPathUnits="objectBoundingBox">
+      <path d="M0,1 L0,0.335 C0,0.155 0.29,0.06 0.5,0 C0.71,0.06 1,0.155 1,0.335 L1,1 Z"></path>
+    </clipPath>
+    <filter id="stamp-rough" x="-5%" y="-10%" width="110%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="noise"></feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.4" xChannelSelector="R" yChannelSelector="G" result="shaky"></feDisplacementMap>
+      <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -3 0 0 0 2.75" result="specks"></feColorMatrix>
+      <feComposite in="shaky" in2="specks" operator="in"></feComposite>
+    </filter>
+    <symbol id="ornate-arch-frame" viewBox="0 0 66 86" fill="none">
+      <path d="M2 84V30C2 14.5 19.5 6.8 33 2.5C46.5 6.8 64 14.5 64 30V84Z" stroke="currentColor" stroke-width="1.15" />
+      <path d="M4.5 81.5V31C4.5 17 20.5 9.8 33 5.8C45.5 9.8 61.5 17 61.5 31V81.5Z" stroke="currentColor" stroke-width=".65" opacity=".65" />
+      <path d="M33 .4 35.5 3.2 33 6 30.5 3.2Z" fill="currentColor" />
+      <path d="M23.5 8Q27 4 30.5 5.5M42.5 8Q39 4 35.5 5.5" stroke="currentColor" stroke-width=".7" />
+      <path d="M24.5 7c.5-2 2-3 3.5-3.2C27.7 5.3 26.4 6.5 24.5 7Zm17 0c-.5-2-2-3-3.5-3.2.3 1.5 1.6 2.7 3.5 3.2Z" fill="currentColor" />
+    </symbol>
+    <symbol id="mono-star" viewBox="-26 -26 52 52">
+      <polygon points="0,-24 24,0 0,24 -24,0" fill="rgba(16,13,10,0.78)" stroke="currentColor" stroke-width="1.15" />
+      <polygon points="-17,-17 17,-17 17,17 -17,17" fill="rgba(16,13,10,0.78)" stroke="currentColor" stroke-width="1.15" />
+      <circle r="15.5" fill="none" stroke="currentColor" stroke-width="0.65" opacity="0.65" />
+    </symbol>
+    <symbol id="mono-frame" viewBox="0 0 100 130" preserveAspectRatio="none">
+      <path d="M1 129V44.2C1 20.8 29.6 7.8 50 1 70.4 7.8 99 20.8 99 44.2V129Z" fill="none" stroke="currentColor" stroke-width="1.15" vector-effect="non-scaling-stroke" />
+      <path d="M4.2 126V45.8C4.2 24.4 30.8 11.8 50 5.4 69.2 11.8 95.8 24.4 95.8 45.8V126Z" fill="none" stroke="currentColor" stroke-width="0.6" opacity="0.58" vector-effect="non-scaling-stroke" />
+      <polygon points="50,3.2 52.8,6.5 50,9.8 47.2,6.5" fill="currentColor" opacity="0.9" />
+    </symbol>
+    <symbol id="miklep-tooling" viewBox="0 0 64 150" preserveAspectRatio="none">
+      <path fill="var(--card-gem, var(--night-3))" d="M64 0H28C22 20 14 48 2 75c12 27 20 55 26 75h36Z" />
+      <path d="M56 0v150" stroke="var(--night)" stroke-width="1.5" opacity=".45" />
+      <g fill="none" stroke="currentColor">
+        <path d="M54 4H30C24 22 16 49 6 75c10 26 18 53 24 71h24Z" stroke-width=".75" />
+        <path d="M51 8H32C27 25 20 51 11 75c9 24 16 50 21 67h19Z" stroke-width=".55" stroke-dasharray="1 2.1" opacity=".72" />
+        <path d="M36 44Q48 57 48 75t-12 31Q24 93 24 75t12-31Z" stroke-width=".95" />
+        <path d="M36 48Q45 59 45 75t-9 27Q27 91 27 75t9-27Z" stroke-width=".55" opacity=".78" />
+        <path d="M46 16Q33 21 29 36q9-6 15 4M45 21q-4 3-4 8 4-4 6 1M34 36q2 4-1 7M46 134q-13-5-17-20 9 6 15-4m1 19q-4-3-4-8 4 4 6-1m-13-6q2-4-1-7" stroke-width=".75" stroke-linecap="round" />
+      </g>
+      <g fill="currentColor">
+        <path d="M36 36l3 5-3 3-3-3Zm0 78 3-5-3-3-3 3ZM35 23c-5 1-8 5-6 9 4-2 6-5 6-9Zm0 104c-5-1-8-5-6-9 4 2 6 5 6 9Z" />
+        <circle cx="14" cy="75" r="2.6" />
+        <circle cx="46" cy="14" r="1" />
+        <circle cx="46" cy="136" r="1" />
+      </g>
+    </symbol>
+  </defs>
+</svg>

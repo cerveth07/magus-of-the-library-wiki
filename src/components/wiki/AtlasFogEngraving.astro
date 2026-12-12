@@ -1,0 +1,29 @@
+---
+// 360° 手绘钢笔「灰白色之死」烟岚雾环（1200×800，1.5:1），内圈留白完整包裹 storyStage
+const fogBounds = { x: 355, y: 655, width: 564, height: 376 };
+---
+
+<defs>
+  <filter id="continent-fog-ink" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
+    <feFlood flood-color="var(--fog-line)" result="ink" />
+    <feComposite in="ink" in2="SourceAlpha" operator="in" />
+  </filter>
+</defs>
+<g class="continent-fog-ring">
+  <image class="continent-fog-wash" href="/images/atlas-fog-wash.webp" {...fogBounds} />
+  <image class="continent-fog-engraving" href="/images/atlas-fog-ink.webp" {...fogBounds} filter="url(#continent-fog-ink)" />
+</g>
+
+<style>
+  /* 全景模式下彻底淡出，避免在泉光大陆全景图上糊出白雾补丁 */
+  .continent-fog-ring {
+    opacity: var(--atlas-veil-opacity, 1);
+  }
+  .continent-fog-wash {
+    filter: var(--atlas-wash-tone, none);
+    opacity: .84;
+  }
+  .continent-fog-engraving {
+    opacity: .92;
+  }
+</style>

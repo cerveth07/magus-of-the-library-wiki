@@ -1,0 +1,447 @@
+---
+/** 年表：合并 src/data/chronicle.yaml 与史事志中带 year 字段的条目，按时代分组。 */
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/layout/PageHero.astro';
+import Octagram from '../components/ornament/Octagram.astro';
+import SpoilerBlock from '../components/wiki/SpoilerBlock.astro';
+import TweetSource from '../components/wiki/TweetSource.astro';
+import { izumiTweetLabel, tweetOrdinals } from '../lib/tweet-source';
+import { getChapterVolumes, getCollectionEntries, linkName, urlOf, chapterLabel, chapterAnchor } from '../lib/wiki';
+
+type Ev = {
+  era: string;
+  when: string;
+  year: number;
+  order: number;
+  title: string;
+  summary?: string;
+  url?: string;
+  chapters: (string | number)[];
+  spoilerDetails?: CollectionEntry<'chronicle'>['data']['spoilerDetails'];
+  sources?: { url: string; label: string; tweetLabel?: string; ordinal?: number; spoiler?: string | number }[];
+  sample?: boolean;
+};
+
+const fromData: Ev[] = (await getCollection('chronicle')).map(({ data }) => {
+  const labels = data.sources?.map(({ url }) => izumiTweetLabel(url)) ?? [];
+  const ordinals = tweetOrdinals(labels);
+  return {
+    ...data,
+    chapters: data.chapter === undefined ? [] : [data.chapter].flat(),
+    url: linkName(data.entry)?.url,
+    sources: data.sources?.map(({ url, note, spoiler }, index) => ({
+      url, label: note, tweetLabel: labels[index], ordinal: ordinals[index], spoiler,
+    })),
+  };
+});
+const linked = new Set(fromData.map((e) => e.url).filter(Boolean));
+const chapterVolumes = await getChapterVolumes();
+const fromHistory: Ev[] = (await getCollectionEntries('history'))
+  .filter((e) => typeof e.data.year === 'number' && !linked.has(urlOf(e)))
+  .map((e) => ({
+    era: e.data.group ?? '史事',
+    when: e.data.when ?? '',
+    year: e.data.year!,
+    order: 0,
+    title: e.data.title,
+    summary: e.data.summary,
+    url: urlOf(e),
+    chapters: [],
+    sample: e.data.sample,
+  }));
+const events = [...fromData, ...fromHistory]
+  .sort((a, b) => a.year - b.year || a.order - b.order);
+
+// 按时代分组
+const eras: { name: string; items: Ev[] }[] = [];
+for (const ev of events) {
+  const last = eras.at(-1);
+  if (last && last.name === ev.era) last.items.push(ev);
+  else eras.push({ name: ev.era, items: [ev] });
+}
+---
+
+<BaseLayout title="年表" description="阿特拉特纳大陆自史前至本篇的编年纪事。" kind="tool">
+  <PageHero
+    title="大陆年表"
+    latin="Chronicon Atlatonani"
+    description="从群岛初连，至书都长明。"
+    art="/images/chronicle-puppet.webp"
+    spread="chronicle"
+  />
+
+  <div class="container chron-wrap">
+    {
+      eras.length > 0 && (
+        <nav class="era-nav" aria-label="按时代跳转">
+          {eras.map((era) => (
+            <a class="chip" href={`#era-${encodeURIComponent(era.name)}`}>{era.name}</a>
+          ))}
+        </nav>
+      )
+    }
+
+    <div class="chron">
+      {
+        events.length === 0 && (
+          <p class="chron__empty">年表尚无记录。</p>
+        )
+      }
+      {
+        eras.map((era, ei) => (
+          <section class="era" id={`era-${era.name}`}>
+            <h2 class="era__title">
+              <span class="era__name">{era.name}</span>
+            </h2>
+            <ol class="era__list">
+              {era.items.map((ev, i) => (
+                <li class:list={['ev', (ei + i) % 2 ? 'ev--r' : 'ev--l']}>
+                  <span class="ev__node" aria-hidden="true">
+                    <span />
+                  </span>
+                  <article class="ev__card paper-card paper-card--manuscript paper-card--interactive">
+                      <span class="folio-corners" aria-hidden="true"></span>
+                      <div class="ev__body">
+                        <div class="ev__top">
+                          <p class="ev__when">{ev.when}</p>
+                          {ev.sample && <span class="ev__sample">样板</span>}
+                        </div>
+                        <h3 class="ev__title catalog-title">{ev.url ? <a class="wl" href={ev.url}>{ev.title}</a> : ev.title}</h3>
+                        {ev.summary && <span class="durak" aria-hidden="true"></span>}
+                        <div class="ev__content">
+                          {ev.summary && <p class="ev__summary">{ev.summary}</p>}
+                          {(ev.chapters.length > 0 || Boolean(ev.sources?.length)) && (
+                            <details class="ev__foot" name="chronicle-sources" data-pagefind-ignore="all">
+                              <summary>出处</summary>
+                              <div class="ev__refs">
+                                {ev.chapters.map((ch) => {
+                                  const volume = chapterVolumes.get(Number(ch));
+                                  return <a class="chref" href={chapterAnchor(ch)}>
+                                    {volume === undefined ? chapterLabel(ch) : `单行本第${volume}卷 ${chapterLabel(ch)}`}
+                                  </a>;
+                                })}
+                                {ev.sources?.map(({ url, label, tweetLabel, ordinal, spoiler }) => (
+                                  <SpoilerBlock chapter={spoiler} inline>
+                                    <TweetSource url={url} label={tweetLabel ?? label} ordinal={ordinal} />
+                                  </SpoilerBlock>
+                                ))}
+                              </div>
+                            </details>
+                          )}
+                        </div>
+                        {ev.spoilerDetails?.map(({ chapter, text }) => (
+                          <SpoilerBlock chapter={chapter} class="ev__spoiler"><p>{text}</p></SpoilerBlock>
+                        ))}
+                      </div>
+                  </article>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))
+      }
+      <div class="chron__end" aria-hidden="true">
+        <Octagram size={44} tone="night" label="今" />
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  for (const type of ['click', 'focusin']) {
+    document.addEventListener(type, (event) => {
+      const open = document.querySelector<HTMLDetailsElement>('.ev__foot[open]');
+      if (open && event.target instanceof Node && !open.contains(event.target)) open.open = false;
+    });
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const open = document.querySelector<HTMLDetailsElement>('.ev__foot[open]');
+    if (!open) return;
+    open.open = false;
+    open.querySelector('summary')?.focus();
+  });
+</script>
+
+<style>
+  .chron-wrap {
+    max-width: 1060px;
+    padding-top: 18px;
+  }
+  .era-nav {
+    position: sticky;
+    top: calc(var(--header-h) + var(--header-frieze-h));
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 0;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+  }
+  .era-nav .chip {
+    min-height: 38px;
+    padding-inline: 0.7em;
+  }
+  .era-nav .chip[aria-current='location'] {
+    background: var(--night);
+    color: var(--gold-bright);
+    border-color: var(--gold);
+  }
+
+  .chron {
+    position: relative;
+    padding-top: 10px;
+  }
+  .chron::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 18px;
+    bottom: 22px;
+    width: 12px;
+    translate: -50% 0;
+    background:
+      linear-gradient(var(--gold), var(--gold)) center / 1px 100% no-repeat,
+      repeating-linear-gradient(180deg, transparent 0 22px, var(--gold) 22px 23px, transparent 23px 30px) center / 12px 100% no-repeat;
+    opacity: 0.68;
+  }
+  .era {
+    position: relative;
+    margin-bottom: 34px;
+    scroll-margin-top: 54px;
+  }
+  .era__title {
+    display: flex;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+    margin: 14px 0 20px;
+  }
+  .era__name {
+    padding: 8px 36px;
+    background: var(--night);
+    color: var(--gold-bright);
+    font-size: 1.12rem;
+    letter-spacing: 0.36em;
+    padding-left: calc(36px + 0.36em);
+    clip-path: polygon(0 50%, 14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%);
+  }
+  .era__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 20px;
+  }
+  .ev {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
+    align-items: start;
+  }
+  .ev__node {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    margin-top: 20px;
+    width: 16px;
+    height: 16px;
+    background: var(--paper);
+    border: 1.5px solid var(--gold);
+    transform: rotate(45deg);
+    display: grid;
+    place-items: center;
+    z-index: 1;
+  }
+  .ev__node span {
+    width: 6px;
+    height: 6px;
+    background: var(--gold);
+  }
+  .ev__card {
+    grid-row: 1;
+    position: relative;
+    text-align: left;
+  }
+  .ev__card:has(.ev__foot[open]) { z-index: 2; }
+  .ev--l .ev__card { grid-column: 1; }
+  .ev--r .ev__card { grid-column: 3; }
+  .ev__card::after {
+    content: '';
+    position: absolute;
+    top: 26px;
+    width: 24px;
+    height: 1px;
+    background: var(--gold);
+  }
+  .ev--l .ev__card::after { right: -25px; }
+  .ev--r .ev__card::after { left: -25px; }
+  .ev__body {
+    --ev-gutter: 20px;
+    padding: 14px var(--ev-gutter) 16px;
+  }
+  .ev__body { position: relative; }
+  .ev__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .ev__when {
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    letter-spacing: 0.14em;
+    color: var(--gold-ink);
+  }
+  .ev__title {
+    font-size: 1.16rem;
+    letter-spacing: 0.06em;
+    margin-top: 4px;
+  }
+  .ev__title a { color: inherit; }
+  .ev__title a:is(:hover, :focus-visible) { color: var(--accent); }
+  .ev__content {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .ev__summary {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    text-wrap: pretty;
+  }
+  .ev__summary,
+  .ev__body :global(.ev__spoiler) {
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+    line-height: 1.8;
+  }
+  .ev__foot {
+    flex: none;
+    margin-inline-start: auto;
+  }
+  .ev__foot summary {
+    padding: 3px 0.55em;
+    border: 1px solid var(--rule-strong);
+    border-radius: 2px;
+    background: transparent;
+    color: var(--ink-3);
+    font: 0.75rem/1.35 var(--font-sans);
+    cursor: pointer;
+    display: grid;
+    min-height: 28px;
+    place-items: center;
+    list-style: none;
+  }
+  .ev__foot summary::-webkit-details-marker { display: none; }
+  .ev__foot summary:is(:hover, :focus-visible),
+  .ev__foot[open] > summary {
+    color: var(--gold-ink);
+    border-color: var(--gold);
+  }
+  .ev__refs {
+    position: absolute;
+    inset-block-start: calc(100% - 12px);
+    inset-inline-end: var(--ev-gutter);
+    z-index: 4;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: calc(100% - 2 * var(--ev-gutter));
+    padding: 8px;
+    border: 1px solid var(--rule-strong);
+    border-radius: 2px;
+    background: var(--card);
+    box-shadow: var(--shadow-pop);
+  }
+  .ev__refs:has(:global(.tweet-source)) { width: 18rem; }
+  .ev__refs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 26px;
+    margin: 0;
+  }
+  .ev__sample {
+    font-family: var(--font-sans);
+    font-size: 0.68rem;
+    color: var(--gold-ink);
+    border: 1px solid var(--gold);
+    padding: 0 5px;
+    letter-spacing: 0.1em;
+  }
+  .ev__body :global(.ev__spoiler) { margin-top: 8px; }
+  .chron__end {
+    display: flex;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+    margin-top: 12px;
+  }
+  .chron__empty {
+    text-align: center;
+    padding: 60px 0;
+    color: var(--ink-3);
+  }
+  @media (max-width: 760px) {
+    .chron::before { left: 22px; }
+    .ev { grid-template-columns: 44px minmax(0, 1fr); }
+    .ev__node { grid-column: 1; }
+    .ev--l .ev__card,
+    .ev--r .ev__card { grid-column: 2; }
+    .ev--l .ev__card::after,
+    .ev--r .ev__card::after {
+      left: -17px;
+      right: auto;
+      width: 16px;
+    }
+    .era__title,
+    .chron__end { justify-content: flex-start; }
+    .ev__body { --ev-gutter: 14px; }
+  }
+</style>
+
+<script>
+  const navLinks = [...document.querySelectorAll<HTMLAnchorElement>('.era-nav a[href^="#era-"]')];
+  const eraSections = navLinks
+    .map((link) => {
+      try {
+        const id = decodeURIComponent(link.getAttribute('href')!.slice(1));
+        return { link, el: document.getElementById(id) };
+      } catch {
+        return { link, el: null };
+      }
+    })
+    .filter((item): item is { link: HTMLAnchorElement; el: HTMLElement } => item.el !== null);
+  if (eraSections.length && 'IntersectionObserver' in window) {
+    const visible = new Set<HTMLElement>();
+    const sync = () => {
+      const active = eraSections.find((item) => visible.has(item.el)) ?? eraSections[0];
+      for (const item of eraSections) {
+        if (item === active) item.link.setAttribute('aria-current', 'location');
+        else item.link.removeAttribute('aria-current');
+      }
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target as HTMLElement);
+          else visible.delete(entry.target as HTMLElement);
+        }
+        if (visible.size) sync();
+      },
+      { rootMargin: '-120px 0px -65% 0px' },
+    );
+    eraSections.forEach(({ el }) => io.observe(el));
+    sync();
+  }
+</script>

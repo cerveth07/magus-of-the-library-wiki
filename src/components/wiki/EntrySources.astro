@@ -1,0 +1,106 @@
+---
+import { chapterAnchor, chapterLabel, getChapterVolumes, publicSourceLocator, type WikiEntry } from '../../lib/wiki';
+import { izumiTweetLabel, tweetOrdinals } from '../../lib/tweet-source';
+import SpoilerBlock from './SpoilerBlock.astro';
+import TweetSource from './TweetSource.astro';
+
+interface Props {
+  sources: WikiEntry['data']['sources'];
+  id?: string;
+}
+
+const { sources, id } = Astro.props;
+const chapterVolumes = await getChapterVolumes();
+const seen = new Set<string>();
+const citations = sources.flatMap(({ chapter, part, volume: citedVolume, page, label, url, spoiler }) => {
+  const volume = citedVolume ?? chapterVolumes.get(Number(chapter));
+  const publicLocator = publicSourceLocator(page);
+  if (chapter === undefined && volume === undefined && !publicLocator && !label && !url) return [];
+
+  const key = JSON.stringify([chapter, part, volume, publicLocator, label, url, publicLocator || label || url ? spoiler : undefined]);
+  if (seen.has(key)) return [];
+  seen.add(key);
+  return [{
+    chapter, part, volume, publicLocator, label, url, spoiler,
+    tweetLabel: url ? izumiTweetLabel(url) : undefined,
+  }];
+});
+const ordinals = tweetOrdinals(citations.map(({ tweetLabel }) => tweetLabel));
+---
+
+{citations.length > 0 && (
+  <details id={id} class="entry-sources" data-pagefind-ignore="all">
+    <summary>出处</summary>
+    <ul>
+      {citations.map(({ chapter, part, volume, publicLocator, label, url, spoiler, tweetLabel }, index) => (
+        <li>
+          {volume !== undefined && <span>单行本第{volume}卷</span>}
+          {chapter !== undefined && <a class="chref" href={chapterAnchor(chapter)}>{chapterLabel(chapter, part)}</a>}
+          {(publicLocator || label || url) && (
+            <SpoilerBlock chapter={spoiler} inline>
+              {publicLocator && <span>{publicLocator}</span>}
+              {label && (!url || tweetLabel) && <span>{label}</span>}
+              {url && (tweetLabel
+                ? <TweetSource url={url} label={tweetLabel} ordinal={ordinals[index]} />
+                : <a href={url} rel="noopener nofollow">{label ?? '外部出处'}</a>)}
+            </SpoilerBlock>
+          )}
+        </li>
+      ))}
+    </ul>
+  </details>
+)}
+
+<style>
+  .entry-sources { margin: 32px 0 0; }
+  summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    min-height: 36px;
+    padding: 4px 0.8em;
+    border: 1px solid var(--rule-strong);
+    border-radius: 2px;
+    color: var(--ink-3);
+    font: 0.85rem/1.4 var(--font-sans);
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::before {
+    content: '▸';
+    font-size: 0.8em;
+    color: var(--gold-ink);
+  }
+  [open] > summary::before {
+    content: '▾';
+  }
+  summary:hover,
+  [open] > summary {
+    color: var(--gold-ink);
+    border-color: var(--gold);
+  }
+  ul {
+    display: grid;
+    gap: 8px;
+    margin: 8px 0 0;
+    padding: 12px;
+    border: 1px solid var(--rule-strong);
+    background: var(--card);
+    list-style: none;
+    font-size: var(--fs-sm);
+  }
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+  }
+  li :global(.spoiler-inline.is-revealed > .spoiler__body) {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+  }
+</style>

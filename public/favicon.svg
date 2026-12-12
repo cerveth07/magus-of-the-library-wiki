@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+  <g fill="#14110d" stroke="#d4ad5a" stroke-width="3.5">
+    <polygon points="0,-47 47,0 0,47 -47,0"/>
+    <polygon points="-33.2,-33.2 33.2,-33.2 33.2,33.2 -33.2,33.2"/>
+  </g>
+  <circle r="26" fill="none" stroke="#d4ad5a" stroke-width="3"/>
+  <!-- 书本 -->
+  <path d="M-15 -8c5-2.4 10-2 15 1.6 5-3.6 10-4 15-1.6v20c-5-2.4-10-2-15 1.6-5-3.6-10-4-15-1.6Z M0 -6.4v21.6" fill="none" stroke="#f0d590" stroke-width="2.6" stroke-linejoin="round"/>
+</svg>

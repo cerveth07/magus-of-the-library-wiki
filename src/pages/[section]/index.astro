@@ -1,0 +1,499 @@
+---
+/** 分类索引页按组陈列条目，支持按名称筛选。 */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EntryCard from '../../components/wiki/EntryCard.astro';
+import CharacterRoster from '../../components/wiki/CharacterRoster.astro';
+import { buildCharacterBands } from '../../lib/character-directory';
+import { resolveName } from '../../lib/wiki-index.mjs';
+import Emblem from '../../components/ornament/Emblem.astro';
+import Medallion from '../../components/ornament/Medallion.astro';
+import OrnamentRule from '../../components/ornament/OrnamentRule.astro';
+import { SECTIONS } from '../../config/sections.mjs';
+import {
+  getCatalog,
+  placementOf,
+  entrySearchText,
+  type Section,
+  type WikiEntry,
+} from '../../lib/wiki';
+
+export async function getStaticPaths() {
+  return SECTIONS.map((s) => ({ params: { section: s.key }, props: { section: s } }));
+}
+interface Props {
+  section: Section;
+}
+const { section } = Astro.props;
+const { sections } = await getCatalog();
+const entries = sections[section.key];
+
+const byGroup = new Map<string, WikiEntry[]>();
+for (const entry of entries) {
+  const { group } = placementOf(entry);
+  const list = byGroup.get(group) ?? [];
+  list.push(entry);
+  byGroup.set(group, list);
+}
+const groups = section.groups.map((name) => ({ name, items: byGroup.get(name) ?? [] })).filter((g) => g.items.length);
+const directory = section.view === 'directory';
+const bookList = section.key === 'books';
+const characterBands = directory ? buildCharacterBands(entries) : [];
+const law = section.key === 'society' ? resolveName('books/library-law') : undefined;
+const related = law
+  ? { href: law.url, title: law.title }
+  : bookList ? { href: '/society/#制书与修复', title: '制书与修复' } : undefined;
+---
+
+<BaseLayout title={section.name} description={section.description} kind="index">
+  <header class="shelf-head" style={`--spine:${section.spine}`}>
+    <div class="shelf-head__bg" aria-hidden="true">
+      <img class="shelf-head__bg-img" src={section.art} alt="" width="1376" height="768" fetchpriority="high" loading="eager" decoding="async" />
+      <div class="shelf-head__scrim" />
+    </div>
+    <Medallion class="shelf-head__medal" size={500} spin />
+    <div class="container shelf-head__inner">
+      <div class="shelf-head__ribbon" aria-hidden="true">
+        <Emblem name={section.emblem} size={23} strokeWidth={1.3} />
+      </div>
+      <div>
+        <div class="shelf-head__top">
+          <h1 class="shelf-head__title">{section.name}</h1>
+          <span class="shelf-head__latin latin">{section.latin}</span>
+        </div>
+        <p class="shelf-head__desc">{section.description}</p>
+        <p class="shelf-head__stats tnum">
+          <span><b>{entries.length}</b> 条收录</span>
+          <span><b>{groups.length}</b> 个分组</span>
+        </p>
+      </div>
+    </div>
+    <span class="frieze frieze--weave shelf-head__frieze" aria-hidden="true"></span>
+  </header>
+
+  <div class="container shelf" data-catalog-filter>
+    {
+      entries.length > 0 && (
+        <div class="shelf-tools">
+          <label class="shelf-filter">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m15.5 15.5 5 5" />
+            </svg>
+            <input type="search" placeholder={`筛选${section.name} · 中文、原名或别名`} data-filter-input aria-label="筛选条目" />
+          </label>
+
+          {directory && (
+            <div class="shelf-view" role="group" aria-label="切换浏览版式">
+              <button type="button" class="chip is-on" data-view-toggle="roster" aria-pressed="true" aria-controls="character-directory">名录</button>
+              <button type="button" class="chip" data-view-toggle="cards" aria-pressed="false" aria-controls="character-directory">详卡</button>
+            </div>
+          )}
+
+          <nav class="shelf-jump" aria-label={directory ? '分卷跳转' : '分组跳转'}>
+            {directory
+              ? characterBands.map((b) => {
+                  const anchor = b.layout === 'capital' && b.groups[0] ? b.groups[0].name : b.id;
+                  return (
+                    <a href={`#${encodeURIComponent(anchor)}`} class="chip" data-band-link={anchor}>
+                      {b.title}
+                      <small class="tnum">{b.total}</small>
+                    </a>
+                  );
+                })
+              : groups.map((g) => (
+                  <a href={`#${encodeURIComponent(g.name)}`} class="chip" data-group-link={g.name}>
+                    {g.name}
+                    <small class="tnum">{g.items.length}</small>
+                  </a>
+                ))}
+          </nav>
+          {related && <p class="shelf-reference">参见 <a href={related.href}>{related.title}</a></p>}
+        </div>
+      )
+    }
+
+    {
+      entries.length === 0 && (
+        <div class="shelf-empty">
+          <Emblem name={section.emblem} size={56} strokeWidth={1} />
+          <p class="shelf-empty__title">此志尚待开卷</p>
+          <p>
+            可参照<a href="/contribute/">编纂指南</a>为本志添写词条。
+          </p>
+        </div>
+      )
+    }
+
+    {directory ? (
+      <CharacterRoster bands={characterBands} />
+    ) : (
+      groups.map((g) => (
+        <section class="shelf-group" id={g.name} data-filter-group>
+          <h2 class="shelf-group__title">
+            <span class="shelf-group__name">{g.name}</span>
+            <span class="shelf-group__count tnum" data-filter-count>{g.items.length}</span>
+          </h2>
+          {section.view === 'cards' && (
+            <div class="grid-cards">
+              {g.items.map((e) => (
+                <div data-filter-item data-text={entrySearchText(e)}>
+                  <EntryCard entry={e} />
+                </div>
+              ))}
+            </div>
+          )}
+          {section.view === 'list' && (
+            <div class="book-box paper-card paper-card--manuscript paper-card--bound" data-section={section.key}>
+              <span class="folio-corners" aria-hidden="true"></span>
+              <ul class="book-list">
+                {g.items.map((e) => (
+                  <li data-filter-item data-text={entrySearchText(e)}>
+                    <EntryCard entry={e} variant="catalog" />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      ))
+    )}
+    <div class="shelf-nomatch" hidden data-filter-empty>
+      <p role="status">{section.name}中没有匹配的条目。</p>
+      <button type="button" data-filter-clear>清除筛选</button>
+      <a href="/search/" data-filter-search>在全馆检索</a>
+    </div>
+
+    <OrnamentRule class="shelf-rule" />
+    <nav class="shelf-others" aria-label="其他分类">
+      {
+        SECTIONS.filter((s) => s.key !== section.key).map((s) => (
+          <a href={`/${s.key}/`} style={`--spine:${s.spine}`}>
+            <span class="shelf-others__chip" aria-hidden="true">
+              <Emblem name={s.emblem} size={15} />
+            </span>
+            {s.name}
+          </a>
+        ))
+      }
+    </nav>
+  </div>
+</BaseLayout>
+
+<style>
+  .shelf-head {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 14% 120%, color-mix(in srgb, var(--spine) 88%, transparent) 0%, transparent 62%),
+      var(--night);
+    color: var(--night-ink);
+    padding: 58px 0 66px;
+  }
+  .shelf-head__bg {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .shelf-head__bg-img {
+    position: absolute;
+    inset: -14px;
+    width: calc(100% + 28px);
+    max-width: none;
+    height: calc(100% + 28px);
+    object-fit: cover;
+    object-position: right center;
+    opacity: 0.62;
+    filter: saturate(1.02) contrast(1.04);
+    transform: scale(1.02);
+  }
+  .shelf-head__scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(
+        90deg,
+        rgba(14, 11, 8, 0.94) 0%,
+        rgba(14, 11, 8, 0.84) 44%,
+        rgba(14, 11, 8, 0.42) 78%,
+        rgba(14, 11, 8, 0.24) 100%
+      ),
+      radial-gradient(ellipse at 12% 110%, color-mix(in srgb, var(--spine) 65%, transparent) 0%, transparent 58%);
+  }
+  .shelf-head__medal {
+    position: absolute;
+    right: -120px;
+    top: 50%;
+    translate: 0 -50%;
+    opacity: 0.1;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .shelf-head__inner {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 36px;
+  }
+  .shelf-head__ribbon {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    flex: 0 0 38px;
+    min-height: 86px;
+    background:
+      repeating-linear-gradient(45deg, transparent 0 3px, #e8cd8e26 3px 4px) left / 4px 100% no-repeat,
+      repeating-linear-gradient(-45deg, transparent 0 3px, #e8cd8e26 3px 4px) right / 4px 100% no-repeat,
+      repeating-linear-gradient(0deg, #ecd8a313 0 1px, transparent 1px 3px), var(--spine);
+    border-inline: 1px solid #aa915a91;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%);
+    color: #ecd5a4;
+  }
+  .shelf-head__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 18px;
+  }
+  .shelf-head__title {
+    font-size: clamp(2.1rem, 1.45rem + 2.8vw, 3.3rem);
+    letter-spacing: 0.24em;
+    color: #f7eed9;
+  }
+  .shelf-head__latin {
+    font-style: italic;
+    font-size: 1.2rem;
+    color: var(--gold-bright);
+    letter-spacing: 0.1em;
+  }
+  .shelf-head__desc {
+    margin-top: 10px;
+    max-width: 40em;
+    color: var(--night-ink-2);
+  }
+  .shelf-head__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin-top: 16px;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    color: var(--night-ink-2);
+  }
+  .shelf-head__stats b {
+    font-family: var(--font-latin);
+    font-size: 1.45rem;
+    font-weight: 600;
+    color: var(--gold-bright);
+    margin-right: 4px;
+  }
+  .shelf-head__frieze {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    --frieze-color: color-mix(in srgb, var(--gold-bright) 52%, transparent);
+  }
+
+  .shelf {
+    padding-top: 32px;
+  }
+  .shelf-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .shelf-filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border: 1px solid var(--rule-strong);
+    background: var(--card);
+    color: var(--gold-ink);
+    min-width: min(320px, 100%);
+  }
+  .shelf-filter:focus-within {
+    border-color: var(--gold);
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+  .shelf-filter input {
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: var(--fs-sm);
+    color: var(--ink);
+    outline: none;
+    flex: 1;
+  }
+  .shelf-filter input::placeholder {
+    color: var(--ink-3);
+    opacity: 1;
+  }
+  .shelf-view,
+  .shelf-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .shelf-view .chip {
+    cursor: pointer;
+  }
+  .shelf-view .chip.is-on {
+    background: var(--night);
+    color: var(--gold-bright);
+    border-color: var(--night);
+  }
+  .shelf-jump small {
+    font-family: var(--font-latin);
+    opacity: 0.72;
+    font-size: 0.85em;
+  }
+  .shelf-jump {
+    margin-left: auto;
+  }
+
+  .shelf-group {
+    margin-top: 40px;
+  }
+  .shelf-group__title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .shelf-group__name {
+    position: relative;
+    padding: 4px 26px;
+    background: var(--night);
+    color: #f6ecd4;
+    font-size: 1.02rem;
+    letter-spacing: 0.22em;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%, 10px 50%);
+  }
+  .shelf-group__count {
+    font-family: var(--font-latin);
+    font-weight: 600;
+    color: var(--gold-ink);
+    font-size: 1.1rem;
+  }
+  .shelf-group__title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--gold), transparent);
+  }
+  .grid-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr));
+    gap: 14px;
+  }
+  .grid-cards > div {
+    display: grid;
+  }
+  .book-box { padding: 11px 12px; }
+  .book-list {
+    --book-cover-width: 38px;
+    --book-cover-gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .book-list > li:not([hidden]) ~ li:not([hidden]) { border-block-start: 1px solid var(--rule); }
+  @media (min-width: 761px) {
+    .book-list:has(> li:not([hidden]) :global(.ecard__fig)) {
+      --book-cover-space: calc(var(--book-cover-width) + var(--book-cover-gap));
+    }
+  }
+
+  .shelf-empty {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    text-align: center;
+    padding: 70px 20px;
+    color: var(--ink-3);
+    border: 1px dashed var(--rule-strong);
+    margin-top: 10px;
+  }
+  .shelf-empty :global(svg) { color: var(--gold); }
+  .shelf-empty__title {
+    font-weight: 900;
+    font-size: 1.3rem;
+    letter-spacing: 0.3em;
+    color: var(--ink);
+  }
+  .shelf-reference { width: 100%; margin: 0; color: var(--ink-2); font-size: var(--fs-sm); }
+  .shelf [hidden] { display: none; }
+  .shelf-nomatch {
+    padding: 40px 0;
+    text-align: center;
+    color: var(--ink-3);
+  }
+  .shelf-nomatch :is(button, a) {
+    background: none;
+    border: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-inline: 10px;
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .shelf-rule { margin-top: 72px; }
+  .shelf-others {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 24px;
+    margin-top: 22px;
+  }
+  .shelf-others a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink-2);
+    letter-spacing: 0.15em;
+  }
+  .shelf-others a:hover { color: var(--gold-ink); }
+  .shelf-others__chip {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 30px;
+    background: var(--spine);
+    color: var(--gold-bright);
+    border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
+  }
+
+  @media (max-width: 780px) {
+    .shelf-jump { margin-left: 0; }
+  }
+  @media (max-width: 640px) {
+    .shelf-head { padding: 24px 0 32px; }
+    .shelf-head__inner { gap: 16px; align-items: flex-start; }
+    .shelf-head__bg-img { opacity: 0.44; }
+    .shelf-head__desc { margin-top: 6px; font-size: var(--fs-sm); color: var(--night-ink); }
+    .shelf-head__stats { margin-top: 8px; }
+    .shelf-head__ribbon { flex-basis: 30px; min-height: 68px; }
+    .shelf-head__title { letter-spacing: 0.14em; }
+    .shelf { padding-top: 18px; }
+    .shelf-filter { width: 100%; }
+    .shelf-filter input { font-size: 1rem; }
+    .shelf-view { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    .shelf-view .chip { justify-content: center; min-height: 44px; }
+  }
+</style>
+
+<script>
+  import '../../scripts/catalog-filter';
+</script>

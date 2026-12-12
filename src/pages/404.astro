@@ -1,0 +1,53 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Medallion from '../components/ornament/Medallion.astro';
+---
+
+<BaseLayout title="找不到页面" kind="page" noindex>
+  <section class="nf">
+    <Medallion class="nf__medal" size={340} center="缺" spin />
+    <p class="nf__code latin">Liber non inventus · 404</p>
+    <h1>找不到页面</h1>
+    <p class="nf__desc">此页尚未入藏，或旧址已经迁出。</p>
+    <div class="nf__actions">
+      <a class="btn btn--solid" href="/">回到馆藏首页</a>
+      <button class="btn" type="button" data-search-open>检索馆藏</button>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .nf {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    padding: 80px 20px 40px;
+  }
+  .nf__medal {
+    color: var(--gold);
+    opacity: 0.85;
+  }
+  .nf__code {
+    margin-top: 24px;
+    font-style: italic;
+    color: var(--gold-ink);
+    letter-spacing: 0.15em;
+  }
+  .nf h1 {
+    margin-top: 8px;
+    font-size: var(--fs-2xl);
+    letter-spacing: 0.3em;
+  }
+  .nf__desc {
+    margin-top: 10px;
+    color: var(--ink-3);
+    font-size: var(--fs-sm);
+  }
+  .nf__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 28px;
+  }
+</style>

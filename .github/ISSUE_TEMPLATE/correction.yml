@@ -1,0 +1,40 @@
+name: 勘误与读者反馈
+description: 提交一处错误、一条译名建议，或一份值得核对的材料。
+title: "[读者反馈] "
+body:
+  - type: input
+    id: page
+    attributes:
+      label: 词条或页面
+      placeholder: 填写页面名称；也可以填写想补充的主题。
+    validations:
+      required: true
+  - type: input
+    id: page_url
+    attributes:
+      label: 页面链接（如有）
+      placeholder: https://…
+  - type: input
+    id: edition
+    attributes:
+      label: 话数与版本（如能确认）
+      placeholder: 例如：第 2 卷第 5 话，简中单行本；访谈可填原刊期数。
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 反馈类型
+      options:
+        - 勘误
+        - 译名建议
+        - 补充线索或稿件
+        - 阅读体验
+        - 版权与下架联系
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: 想更正或补充什么？
+      description: 指出原文位置，写下你的建议。有出处时请附上页码、原刊或官方链接。
+    validations:
+      required: true

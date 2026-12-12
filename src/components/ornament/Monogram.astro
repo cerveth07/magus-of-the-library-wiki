@@ -1,0 +1,146 @@
+---
+/**
+ * 彩绘拱龛藏书签（肖像默认态）：
+ * 当条目尚无专属配图时，将所属分志的手绘静物/风土原画衬入尖拱龛中，
+ * 叠加烫金八芒星首字圆章与双层拱线雕饰，呈现手抄典籍藏书票质感。
+ */
+import ManuscriptPlate from './ManuscriptPlate.astro';
+import Medallion from './Medallion.astro';
+
+interface Props {
+  title: string;
+  /** 显示的字（默认取标题首字） */
+  glyph?: string;
+  fullTitle?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+  tint?: string;
+  /** 所属分志的原创插画路径，作为拱龛彩绘底图 */
+  art?: string;
+  class?: string;
+}
+const { title, glyph, fullTitle = false, size = 'md', tint, art, class: cls = '' } = Astro.props;
+const ch = glyph ?? Array.from(title.replace(/^[《「『（(]/, ''))[0] ?? '圕';
+---
+
+{fullTitle ? <ManuscriptPlate title={title} tint={tint} class={cls} /> : (
+<div
+  class:list={['mono', `mono--${size}`, { 'has-art': Boolean(art) }, cls]}
+  style={tint ? `--mono-tint:${tint}` : undefined}
+  aria-hidden="true"
+>
+  <div class="mono__niche arch-clip">
+    {art && <img class="mono__art" src={art} alt="" width="320" height="416" loading="lazy" decoding="async" />}
+    <span class="mono__wash" />
+      {size !== 'sm' && <Medallion class="mono__medal" size="100%" detail="simple" />}
+      <span class="mono__seal">
+        <svg class="mono__star" viewBox="0 0 52 52"><use href="#mono-star" /></svg>
+        <span class="mono__glyph">{ch}</span>
+      </span>
+  </div>
+  <svg class="mono__frame" viewBox="0 0 100 130" preserveAspectRatio="none"><use href="#mono-frame" /></svg>
+</div>
+)}
+
+<style>
+  .mono {
+    --mono-tint: var(--night-3);
+    position: relative;
+    aspect-ratio: 100 / 130;
+    color: var(--gold);
+  }
+  .mono__niche {
+    position: absolute;
+    inset: 5px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--mono-tint) 70%, #6b5223) 0%, transparent 70%),
+      linear-gradient(180deg, var(--mono-tint), var(--night));
+  }
+  .mono__art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    filter: saturate(0.95) contrast(1.04);
+    transform: scale(1.04);
+    transition: transform 500ms var(--ease-out);
+  }
+  .mono__wash {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 50% 44%, rgba(18, 14, 10, 0.16) 0%, rgba(14, 11, 8, 0.62) 86%),
+      linear-gradient(180deg, color-mix(in srgb, var(--mono-tint) 38%, transparent) 0%, rgba(14, 11, 8, 0.42) 100%);
+    pointer-events: none;
+  }
+  .mono__medal {
+    position: absolute;
+    width: 135%;
+    height: auto;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    opacity: 0.18;
+    color: var(--gold-bright);
+    pointer-events: none;
+  }
+  .has-art .mono__medal {
+    opacity: 0.12;
+  }
+  .mono__seal {
+    position: relative;
+    display: grid;
+    place-items: center;
+    margin-top: 10%;
+    color: var(--gold-bright);
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
+  }
+  .mono__star {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .mono__glyph {
+    position: relative;
+    font-family: var(--font-serif);
+    font-weight: 900;
+    line-height: 1;
+    color: #f4dfaa;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.72);
+  }
+  .mono__frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .mono--sm .mono__seal {
+    width: 40px;
+    height: 40px;
+  }
+  .mono--sm .mono__glyph {
+    font-size: 1.08rem;
+  }
+  .mono--md .mono__seal {
+    width: 74px;
+    height: 74px;
+  }
+  .mono--md .mono__glyph {
+    font-size: 2rem;
+  }
+  .mono--lg .mono__seal {
+    width: 96px;
+    height: 96px;
+  }
+  .mono--lg .mono__glyph {
+    font-size: 2.75rem;
+  }
+</style>

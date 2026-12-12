@@ -1,0 +1,174 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+type Character = CollectionEntry<'characters'>['data'];
+interface Props {
+  title: string;
+  primary: NonNullable<Character['image']>;
+  pair: NonNullable<Character['portraitPair']>;
+}
+
+const { title, primary, pair } = Astro.props;
+const portraits = [{ ...primary, label: pair.primaryLabel }, pair.alternate];
+---
+
+<div class="portrait-gallery" data-portrait-gallery>
+  <div class:list={['portrait-gallery__frame', 'arch-clip', { 'portrait-gallery__frame--ink': portraits.every(({ color }) => !color) }]}>
+    <div class="portrait-gallery__track" data-portrait-track tabindex="0" role="region" aria-label={`${title} 立绘切换`}>
+      {portraits.map(({ src, alt, color, label }, index) => (
+        <div class:list={['portrait-gallery__slide', { 'portrait-gallery__slide--ink': !color }]} data-portrait-slide aria-hidden={index !== 0}>
+          <img src={src} alt={alt ?? `${title} · ${label}`} width="480" height="640" loading="lazy" decoding="async" draggable="false" />
+        </div>
+      ))}
+    </div>
+  </div>
+  <div class="portrait-gallery__controls" role="group" aria-label="切换立绘">
+    {portraits.map(({ label }, index) => (
+      <button type="button" data-portrait-choice aria-pressed={index === 0}>{label}</button>
+    ))}
+  </div>
+</div>
+
+<script>
+  for (const gallery of document.querySelectorAll<HTMLElement>('[data-portrait-gallery]')) {
+    const track = gallery.querySelector<HTMLElement>('[data-portrait-track]');
+    if (!track) continue;
+    const slides = [...gallery.querySelectorAll<HTMLElement>('[data-portrait-slide]')];
+    const choices = [...gallery.querySelectorAll<HTMLButtonElement>('[data-portrait-choice]')];
+    const currentIndex = () => Math.round(track.scrollLeft / track.clientWidth);
+    const show = (index: number) => track.scrollTo({
+      left: Math.max(0, Math.min(index, slides.length - 1)) * track.clientWidth,
+    });
+
+    choices.forEach((choice, index) => choice.addEventListener('click', () => show(index)));
+    track.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        show(currentIndex() + 1);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        show(currentIndex() - 1);
+      }
+    });
+    track.addEventListener('scroll', () => {
+      if (!track.clientWidth) return;
+      const selected = currentIndex();
+      choices.forEach((choice, index) => choice.setAttribute('aria-pressed', String(selected === index)));
+      slides.forEach((slide, index) => slide.setAttribute('aria-hidden', String(selected !== index)));
+    }, { passive: true });
+
+    let drag: { id: number; x: number; left: number; index: number } | undefined;
+    track.addEventListener('pointerdown', (event) => {
+      if (event.pointerType !== 'mouse' || event.button !== 0) return;
+      drag = { id: event.pointerId, x: event.clientX, left: track.scrollLeft, index: currentIndex() };
+      track.setPointerCapture(event.pointerId);
+      track.classList.add('is-dragging');
+    });
+    track.addEventListener('pointermove', (event) => {
+      if (drag?.id === event.pointerId) track.scrollLeft = drag.left + drag.x - event.clientX;
+    });
+    track.addEventListener('lostpointercapture', () => {
+      if (!drag) return;
+      const distance = track.scrollLeft - drag.left;
+      const index = Math.abs(distance) > track.clientWidth * .18 ? drag.index + Math.sign(distance) : drag.index;
+      drag = undefined;
+      track.classList.remove('is-dragging');
+      show(index);
+    });
+  }
+</script>
+
+<style>
+  .portrait-gallery__frame {
+    aspect-ratio: 100 / 130;
+    background: var(--paper-2);
+  }
+  .portrait-gallery__frame--ink {
+    background: transparent;
+    mix-blend-mode: multiply;
+  }
+  .portrait-gallery__track {
+    display: flex;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    cursor: grab;
+    user-select: none;
+  }
+  .portrait-gallery__track::-webkit-scrollbar { display: none; }
+  .portrait-gallery__track.is-dragging {
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+    cursor: grabbing;
+  }
+  .portrait-gallery__slide {
+    flex: 0 0 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+  .portrait-gallery__slide img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  :global(:root[data-theme='dark']) .portrait-gallery__frame--ink {
+    mix-blend-mode: normal;
+    background: #231d17;
+  }
+  :global(:root[data-theme='dark']) .portrait-gallery__slide--ink { filter: sepia(.26) brightness(.72) contrast(1.06); }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .portrait-gallery__frame--ink {
+      mix-blend-mode: normal;
+      background: #231d17;
+    }
+    :global(:root:not([data-theme='light'])) .portrait-gallery__slide--ink { filter: sepia(.26) brightness(.72) contrast(1.06); }
+  }
+  .portrait-gallery__track:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: -3px;
+  }
+  .portrait-gallery__controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: hidden;
+    background: var(--paper-2);
+    border: 1px solid var(--rule-strong);
+    border-block-start-color: var(--gold);
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+  .portrait-gallery__controls button {
+    min-height: 2.375rem;
+    padding: 5px 8px;
+    font: 600 var(--fs-xs) / 1.35 var(--font-serif);
+    letter-spacing: .04em;
+    color: var(--ink-2);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+  }
+  @media (pointer: coarse) {
+    .portrait-gallery__controls button {
+      min-height: 44px;
+    }
+  }
+  .portrait-gallery__controls button + button { border-inline-start: 1px solid var(--rule-strong); }
+  .portrait-gallery__controls button:hover { background: var(--paper); }
+  .portrait-gallery__controls button[aria-pressed='true'] {
+    color: var(--gold-ink);
+    background: var(--paper-3);
+    text-decoration: underline 2px var(--gold);
+    text-underline-offset: .3em;
+  }
+  .portrait-gallery__controls button:focus-visible {
+    outline-color: var(--gold-ink);
+    outline-offset: -3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .portrait-gallery__track { scroll-behavior: auto; }
+  }
+</style>

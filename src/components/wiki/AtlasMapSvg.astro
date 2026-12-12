@@ -1,0 +1,224 @@
+---
+import AtlasLandmarkDefs from './AtlasLandmarkDefs.astro';
+import { atlasSize, atlasDivides, atlasLandmarkArt, atlasTerrain, atlasTerrainPlates, type AtlasLandmark } from '../../data/atlas-map';
+
+interface Props {
+  landmarks: AtlasLandmark[];
+  selectedId?: string;
+}
+
+const { landmarks, selectedId } = Astro.props;
+const capital = landmarks.find(place => place.id === 'aftzaak');
+const translate = (x: number, y: number) => 'translate(' + x + ' ' + y + ')';
+const landmarkPosition = (place: AtlasLandmark) => translate(
+  place.x * atlasSize.width / 100,
+  place.y * atlasSize.height / 100,
+);
+
+// 古典经纬风向放射暗线（以左下角罗盘中心 208, 700 为原点，仅作细密古舆图纹理，不虚构任何地理）
+const compassCenter = { x: 208, y: 700 };
+const rhumbAngles = [-75, -58, -42, -26, -10, 6, 22, 40, 62, 112, 145, 175, 205, 238];
+const rhumbLines = rhumbAngles.map((deg) => {
+  const rad = (deg * Math.PI) / 180;
+  const r0 = 78;
+  const r1 = 1520;
+  return {
+    x1: Math.round(compassCenter.x + Math.cos(rad) * r0),
+    y1: Math.round(compassCenter.y + Math.sin(rad) * r0),
+    x2: Math.round(compassCenter.x + Math.cos(rad) * r1),
+    y2: Math.round(compassCenter.y + Math.sin(rad) * r1),
+  };
+});
+---
+
+<svg
+  class="atlas-plate"
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 1600 900"
+  width={atlasSize.width}
+  height={atlasSize.height}
+  aria-hidden="true"
+  focusable="false"
+>
+  <defs>
+    <filter id="atlas-ink-tint" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">
+      <feFlood flood-color="var(--plate-line)" result="ink" />
+      <feComposite in="ink" in2="SourceAlpha" operator="in" />
+    </filter>
+    <filter id="atlas-ink-terrain" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">
+      <feFlood flood-color="var(--plate-terrain-ink)" result="ink" />
+      <feComposite in="ink" in2="SourceAlpha" operator="in" />
+    </filter>
+    <filter id="atlas-ink-selected" x="-14%" y="-14%" width="128%" height="128%" color-interpolation-filters="sRGB">
+      <feFlood flood-color="var(--plate-selected)" result="ink" />
+      <feComposite in="ink" in2="SourceAlpha" operator="in" result="tinted" />
+      <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="var(--atlas-pin-accent)" flood-opacity=".55" />
+    </filter>
+    <radialGradient id="atlas-paper-cushion">
+      <stop offset="0%" stop-color="var(--atlas-sheet)" stop-opacity=".92" />
+      <stop offset="56%" stop-color="var(--atlas-sheet)" stop-opacity=".72" />
+      <stop offset="100%" stop-color="var(--atlas-sheet)" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="atlas-rhumb-fade" gradientUnits="userSpaceOnUse" cx="800" cy="450" r="760">
+      <stop offset="0%" stop-color="white" stop-opacity="1" />
+      <stop offset="76%" stop-color="white" stop-opacity=".68" />
+      <stop offset="100%" stop-color="white" stop-opacity="0" />
+    </radialGradient>
+    <mask id="atlas-rhumb-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="900">
+      <rect x="0" y="0" width="1600" height="900" fill="url(#atlas-rhumb-fade)" />
+    </mask>
+    <radialGradient id="atlas-divide-fade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="220">
+      <stop offset=".20" stop-color="white" />
+      <stop offset=".68" stop-color="white" stop-opacity=".86" />
+      <stop offset="1" stop-color="white" stop-opacity="0" />
+    </radialGradient>
+    <mask id="atlas-divide-mask" maskUnits="userSpaceOnUse" x="-240" y="-185" width="460" height="360">
+      <rect x="-240" y="-185" width="460" height="360" fill="url(#atlas-divide-fade)" />
+    </mask>
+
+    <g id="atlas-terrain-sedge" fill="none" stroke="var(--plate-land-ink)" stroke-width=".96" stroke-linecap="round">
+      <path d="m-30 2 3-.4m8-4 5-1m-3 12 4-2m5-4 1-3m3 2 2-2m4 8 2-2m3-9 1-3m2 3 2-2m1 9 4-1m4-6 1-2m3 3 2-2m6 8 5-1m-65 6 3-1m20 4 3-1m19 3 4-1" />
+    </g>
+    <g id="atlas-terrain-ledge" stroke="var(--plate-line-soft)" stroke-width="1.22" stroke-linejoin="round">
+      <path d="m-38 4 11-16 9-1 6-3 24 .5 11 4 13-1 8 13-2 8-13 5-28-1-16 3-24-2Z" fill="url(#atlas-earth-hatch)" />
+      <path d="m-38 4 17 2 19-5 20 2 14-3 12 .5m-82 8 20 1 18-5 20 2 15-3 11 1m-73-2 5-9m2 9 4-10m5 8 3-11m3 11V-9m5 9 1-9m6 9-1-11m10 11 2-8m7 8-1-9m6 8 2-7m5 7 1-7" fill="none" />
+    </g>
+
+    <AtlasLandmarkDefs />
+  </defs>
+
+  <!-- 1. 古典风向放射暗线（为古纸留白赋予手绘舆图的测量骨架，绝不编造地形） -->
+  <g class="atlas-rhumb" mask="url(#atlas-rhumb-mask)" fill="none" stroke="var(--plate-line-soft)" stroke-width=".75" opacity=".16">
+    {rhumbLines.map(line => (
+      <line x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2} />
+    ))}
+    <circle cx={compassCenter.x} cy={compassCenter.y} r="280" stroke-dasharray="3 6" />
+    <circle cx={compassCenter.x} cy={compassCenter.y} r="620" stroke-dasharray="2 8" opacity=".7" />
+  </g>
+
+  <!-- 2. 原作已确认山岭与林带（与泉光全景图同墨色的手绘钢笔地貌组） -->
+  <g class="atlas-terrain-plates">
+    {atlasTerrainPlates.map(plate => (
+      <g
+        transform={plate.flipX
+          ? `translate(${plate.x} ${plate.y}) scale(-1 1)`
+          : `translate(${plate.x} ${plate.y})`}
+        opacity={plate.opacity ?? 0.72}
+      >
+        <image
+          href={plate.href}
+          x={-plate.width / 2}
+          y={-plate.height / 2}
+          width={plate.width}
+          height={plate.height}
+          filter="url(#atlas-ink-terrain)"
+        />
+      </g>
+    ))}
+  </g>
+
+  <!-- 3. 原作细节草泽与第 50 话层状台地 + 书都北郊田园与六区交会虚线 -->
+  <g>
+    {Object.entries(atlasTerrain).map(([symbol, marks]) => (
+      <g>
+        {marks.map(([x, y, size, opacity = 1]) => (
+          <use href={'#atlas-terrain-' + symbol} transform={translate(x, y) + ' scale(' + size + ')'} opacity={opacity} />
+        ))}
+      </g>
+    ))}
+
+    {capital && (
+      <g transform={landmarkPosition(capital)}>
+        <g transform="translate(-44 -120) rotate(-11)" fill="none" stroke="var(--plate-land-ink)" stroke-width=".96" opacity=".46">
+          <path d="m-50-8 17-3 5 9-18 4Zm23-4 18-3 5 9-17 3Zm-18 17 18-4 4 8-18 4Zm24-5 19-4 5 9-18 4Zm22-5 19-2 5 9-18 1Zm19-4 18-1 4 8-17 2Z" />
+          <path d="m-45-9 5 8m0-9 5 8m0-9 4 8m9-10 5 8m1-9 4 8m-28 8 4 7m2-9 5 8m12-10 4 7m2-8 5 8m13-9 4 7m1-8 4 8m9-10 3 6m3-7 3 7" />
+          <use href="#atlas-flat-house" transform="translate(28 8) scale(.55)" />
+          <use href="#atlas-flat-house" transform="translate(36 6) scale(.48)" />
+          <use href="#atlas-flat-house" transform="translate(34 13) scale(.48)" />
+        </g>
+        <g class="atlas-divides" data-layer="regions" mask="url(#atlas-divide-mask)" fill="none" stroke="var(--atlas-pin-accent)" stroke-width="2.15" stroke-dasharray="7 6" stroke-linecap="round" opacity=".76">
+          {atlasDivides.map(path => <path d={path} />)}
+        </g>
+      </g>
+    )}
+  </g>
+
+  <!-- 4. 左下角手绘古典罗盘（呼应泉光大陆全景图罗盘，优雅压住西南未详留白） -->
+  <g class="atlas-compass" transform={translate(compassCenter.x, compassCenter.y)}>
+    <ellipse cx="0" cy="0" rx="76" ry="76" fill="url(#atlas-paper-cushion)" opacity=".75" />
+    <image
+      href="/images/atlas-stamps/compass-rose.webp"
+      x="-65"
+      y="-68"
+      width="130"
+      height="136"
+      filter="url(#atlas-ink-tint)"
+      opacity=".88"
+    />
+  </g>
+
+  <!-- 5. 十一处核心地标（手绘墨稿微缩画 + 精绘自然地标） -->
+  <g>
+    {landmarks.map(place => {
+      const art = atlasLandmarkArt[place.id];
+      const sprite = art?.sprite;
+      return (
+        <g
+          class:list={['atlas-engraving', { 'is-selected': place.id === selectedId, 'is-sprite': Boolean(sprite) }]}
+          transform={landmarkPosition(place)}
+          data-engraving-id={place.id}
+        >
+          {sprite ? (
+            <>
+              {sprite.cushion && (
+                <ellipse
+                  class="atlas-engraving__cushion"
+                  cx={sprite.dx ?? 0}
+                  cy={sprite.dy ?? 0}
+                  rx={sprite.cushion[0]}
+                  ry={sprite.cushion[1]}
+                  fill="url(#atlas-paper-cushion)"
+                />
+              )}
+              <image
+                class="atlas-engraving__sprite"
+                href={sprite.href}
+                x={(sprite.dx ?? 0) - sprite.width / 2}
+                y={(sprite.dy ?? 0) - sprite.height / 2}
+                width={sprite.width}
+                height={sprite.height}
+              />
+            </>
+          ) : (
+            <use href={'#atlas-stamp-' + (art?.stamp ?? 'generic')} transform={art?.scale ? 'scale(' + art.scale + ')' : undefined} />
+          )}
+        </g>
+      );
+    })}
+  </g>
+</svg>
+
+<style>
+  .atlas-plate {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    color: var(--plate-line);
+  }
+  .atlas-engraving__sprite {
+    filter: url(#atlas-ink-tint);
+    transition: opacity 220ms ease;
+  }
+  .atlas-engraving.is-selected .atlas-engraving__sprite,
+  .atlas-engraving.is-hovered .atlas-engraving__sprite {
+    filter: url(#atlas-ink-selected);
+  }
+  .atlas-engraving.is-selected > use,
+  .atlas-engraving.is-hovered > use {
+    color: var(--plate-selected);
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--atlas-pin-accent) 55%, transparent));
+  }
+  .atlas-divides[hidden] { display: none; }
+</style>

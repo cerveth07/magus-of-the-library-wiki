@@ -1,0 +1,89 @@
+---
+import AtlasFogEngraving from './AtlasFogEngraving.astro';
+import { continentSize } from '../../data/atlas-map';
+
+const { width, height } = continentSize;
+const viewBox = `0 0 ${width} ${height}`;
+// The western basin is registered to Izumi's corrected scale plate. The wavering
+// fog boundary is illustrative. Only its broad relation to the six regions is known.
+const fogBank = [
+  'M459 735C478 711 506 701 534 702C560 693 582 690 612 695',
+  'C651 685 675 694 706 698C741 695 767 710 784 719',
+  'C811 725 829 750 841 772C855 789 864 818 860 842',
+  'C871 871 861 900 858 917C857 949 836 981 811 991',
+  'C788 1013 751 1014 730 1014C698 1025 669 1031 643 1023',
+  'C608 1033 577 1031 547 1021C520 1024 487 1005 473 989',
+  'C447 973 436 946 432 921C419 893 420 860 428 836',
+  'C425 806 440 783 441 766C444 753 450 743 459 735Z',
+].join(' ');
+---
+
+<svg
+  class="continent-ink"
+  viewBox={viewBox}
+  role="img"
+  aria-label="泉光手绘的阿特拉特纳大陆。故事舞台位于大陆西部内陆，图上绘有海岸、岛链、山地、森林、河流与建筑。"
+>
+  <defs>
+    <path id="continent-fog-bank" d={fogBank} />
+    <!-- Map the original grayscale scan into themed archival ink on the shared parchment substrate. -->
+    <filter id="continent-ink-color" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1 0 0 0 1" result="ink-density" />
+      <feFlood flood-color="var(--continent-ink)" result="ink-color" />
+      <feComposite in="ink-color" in2="ink-density" operator="in" />
+    </filter>
+    <mask id="continent-ink-opening" maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
+      <rect width={width} height={height} fill="white" />
+      <!-- Knock out the entire basin, including the pillars north of the library. -->
+      <use class="continent-detail-paper" href="#continent-fog-bank" fill="black" />
+    </mask>
+  </defs>
+  <image href="/images/atlas-continent.webp" width={width} height={height} filter="url(#continent-ink-color)" mask="url(#continent-ink-opening)" />
+</svg>
+
+<svg class="continent-mist" viewBox={viewBox} aria-hidden="true">
+  <defs>
+    <filter id="continent-veil-feather" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="9" />
+    </filter>
+    <mask id="continent-veil-outside" maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
+      <rect width={width} height={height} fill="white" />
+      <use href="#continent-fog-bank" fill="black" filter="url(#continent-veil-feather)" />
+    </mask>
+  </defs>
+
+  <rect class="continent-fog-veil" width={width} height={height} fill="var(--fog-ground)" fill-opacity=".46" mask="url(#continent-veil-outside)" />
+  <AtlasFogEngraving />
+
+  <text class="continent-fog-title" data-layer="regions" x="637" y="704" text-anchor="middle" dominant-baseline="central">灰白色之死</text>
+</svg>
+
+<style>
+  .continent-ink,
+  .continent-mist {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .continent-ink {
+    /* Reinforce the scan's faint strokes in night mode at their original positions. */
+    filter: drop-shadow(0 0 var(--continent-ink-backing, transparent));
+    opacity: calc(.94 * (1 - var(--atlas-veil-opacity, 1)));
+  }
+  .continent-detail-paper { opacity: var(--atlas-mask-opacity, 1); }
+  .continent-mist { z-index: 2; }
+  .continent-fog-veil { opacity: var(--atlas-veil-opacity, 1); }
+  .continent-fog-title {
+    opacity: var(--atlas-veil-opacity, 1);
+    font: 600 clamp(9px, calc(10.5px / var(--atlas-zoom) / var(--atlas-map-unit, .3)), 34px) var(--font-serif);
+    letter-spacing: .28em;
+    fill: var(--fog-title);
+    paint-order: stroke;
+    stroke: var(--atlas-sheet);
+    stroke-width: .22em;
+    stroke-linejoin: round;
+  }
+  .continent-fog-title[hidden] { display: none; }
+</style>

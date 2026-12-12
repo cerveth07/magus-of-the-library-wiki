@@ -1,0 +1,177 @@
+---
+import { contactEmail, feedbackUrl, takedownUrl } from '../../lib/feedback';
+import Logo from '../ornament/Logo.astro';
+import OrnamentRule from '../ornament/OrnamentRule.astro';
+import { SECTIONS } from '../../config/sections.mjs';
+import { SITE } from '../../config/site.mjs';
+const year = new Date().getFullYear();
+const email = Astro.url.pathname.replace(/\/$/, '') === '/about' ? '' : contactEmail();
+---
+
+<footer class="site-footer">
+  <span class="frieze frieze--crenel site-footer__teeth" aria-hidden="true"></span>
+  <div class="container site-footer__inner">
+    <div class="site-footer__brand">
+      <div class="site-footer__logo">
+        <Logo size={54} />
+        <div>
+          <p class="site-footer__name">{SITE.name}</p>
+          <p class="site-footer__latin latin">{SITE.latin} · Wiki Sinica</p>
+        </div>
+      </div>
+      <p class="site-footer__about">
+        《图书馆的大魔法师》中文百科，由读者编纂。
+      </p>
+      <p class="site-footer__motto">「{SITE.motto.text}」</p>
+    </div>
+    <nav class="site-footer__col" aria-label="典藏">
+      <p class="site-footer__h">典藏</p>
+      <ul>
+        {SECTIONS.map((s) => <li><a href={`/${s.key}/`}>{s.name}</a></li>)}
+      </ul>
+    </nav>
+    <nav class="site-footer__col" aria-label="工具">
+      <p class="site-footer__h">馆内工具</p>
+      <ul>
+        <li><a href="/chronicle/">年表</a></li>
+        <li><a href="/atlas/">舆图</a></li>
+        <li><a href="/search/">高级检索</a></li>
+        <li class="site-footer__outside"><a href="/volumes/">出版志</a></li>
+        <li><a href="/research/">访谈考据</a></li>
+        <li><a href="/rss.xml">RSS 订阅</a></li>
+      </ul>
+    </nav>
+    <nav class="site-footer__col" aria-label="参与">
+      <p class="site-footer__h">参与编纂</p>
+      <ul>
+        <li><a href={feedbackUrl()}>提交勘误 / 反馈</a></li>
+        <li><a href="/contribute/">编纂指南</a></li>
+        <li><a href="/about/">关于本站</a></li>
+        <li><a href={SITE.repo.url} rel="noopener">GitHub 仓库</a></li>
+        <li><a href="/sitemap-index.xml">站点地图</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="container">
+    <OrnamentRule tone="night" />
+    <div class="site-footer__legal">
+      <p>{SITE.copyright} 本站为非营利爱好者资料站。引用的图像及第三方作品译文版权归各自权利人。</p>
+      <p>
+        原创百科词条正文采用 <a href={SITE.license.url} rel="noopener">{SITE.license.name}</a> 授权 · © {year} 本站编纂者 · <a href="/about/#copyright">版权与下架联系</a>{email && <>（<a href={takedownUrl()}>{email}</a>）</>}
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: var(--sp-9);
+    background: var(--night);
+    color: var(--night-ink-2);
+    padding-bottom: var(--sp-6);
+    position: relative;
+  }
+  .site-footer__teeth {
+    --frieze-color: var(--night);
+    background: var(--frieze-color);
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -7px;
+  }
+  .site-footer__inner {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: var(--sp-6);
+    padding-top: var(--sp-8);
+    padding-bottom: var(--sp-6);
+  }
+  .site-footer__logo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .site-footer__outside { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--night-rule); }
+  .site-footer__name {
+    font-weight: 900;
+    color: #f4e9d0;
+    letter-spacing: 0.1em;
+  }
+  .site-footer__latin {
+    font-style: italic;
+    color: var(--gold-bright);
+    letter-spacing: 0.06em;
+  }
+  .site-footer__about {
+    margin-top: var(--sp-4);
+    font-size: var(--fs-sm);
+    line-height: 1.85;
+    max-width: 30em;
+  }
+  .site-footer__motto {
+    margin-top: var(--sp-4);
+    color: var(--gold-bright);
+    letter-spacing: 0.15em;
+  }
+  .site-footer__motto span {
+    font-size: var(--fs-xs);
+    color: var(--night-ink-2);
+    letter-spacing: 0.05em;
+    margin-left: 0.5em;
+  }
+  .site-footer__h {
+    font-weight: 900;
+    letter-spacing: 0.25em;
+    color: #f4e9d0;
+    margin-bottom: var(--sp-3);
+    font-size: var(--fs-sm);
+  }
+  .site-footer ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+    font-size: var(--fs-sm);
+  }
+  .site-footer ul a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+  }
+  .site-footer a {
+    color: var(--night-ink-2);
+  }
+  .site-footer a:hover {
+    color: var(--gold-bright);
+  }
+  .site-footer__legal a {
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+  }
+  .site-footer__legal {
+    margin-top: var(--sp-4);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.8;
+    color: color-mix(in srgb, var(--night-ink-2) 80%, transparent);
+    text-align: center;
+  }
+  @media (max-width: 860px) {
+    .site-footer__inner {
+      grid-template-columns: 1fr 1fr;
+    }
+    .site-footer__brand {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 480px) {
+    .site-footer__inner {
+      grid-template-columns: 1fr 1fr;
+      gap: var(--sp-5);
+    }
+    .site-footer__col:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

@@ -1,0 +1,71 @@
+---
+/** 宝石菱形卷标：取意单行本封面的竖菱形宝石卷章（带内双线与玉石切面光泽）。 */
+interface Props {
+  label: string | number;
+  color?: string;
+  size?: number;
+  class?: string;
+}
+const { label, color = '#2f5a3c', size = 54, class: cls = '' } = Astro.props;
+const w = Math.round(size * 0.8);
+const gid = `rh-${String(label).replace(/[^a-zA-Z0-9]/g, '')}-${size}`;
+---
+
+<span class:list={['rhombus', cls]} style={`--rw:${w}px;--rh-h:${size}px;--rh:${color}`}>
+  <svg viewBox="0 0 44 56" aria-hidden="true">
+    <defs>
+      <linearGradient id={gid} x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28" />
+        <stop offset="46%" stop-color="#ffffff" stop-opacity="0.04" />
+        <stop offset="52%" stop-color="#000000" stop-opacity="0.08" />
+        <stop offset="100%" stop-color="#000000" stop-opacity="0.34" />
+      </linearGradient>
+    </defs>
+    <path d="M22 1.8 42.2 28 22 54.2 1.8 28Z" class="rh-fill"></path>
+    <path d="M22 1.8 42.2 28 22 54.2 1.8 28Z" fill={`url(#${gid})`}></path>
+    <path d="M22 1.8 42.2 28 22 54.2 1.8 28Z" class="rh-line"></path>
+    <path d="M22 6.2 38.2 28 22 49.8 5.8 28Z" class="rh-inner"></path>
+  </svg>
+  <span class="rhombus__label">{label}</span>
+</span>
+
+<style>
+  .rhombus {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: var(--rw);
+    height: var(--rh-h);
+    flex: none;
+    filter: drop-shadow(0 3px 6px rgba(18, 12, 4, 0.24));
+  }
+  .rhombus svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .rh-fill {
+    fill: var(--rh);
+  }
+  .rh-line {
+    fill: none;
+    stroke: var(--gold-bright);
+    stroke-width: 1.5;
+  }
+  .rh-inner {
+    fill: none;
+    stroke: #f6ead0;
+    stroke-width: 0.75;
+    opacity: 0.78;
+  }
+  .rhombus__label {
+    position: relative;
+    font-family: var(--font-latin);
+    font-weight: 600;
+    font-size: calc(var(--rh-h) * 0.42);
+    color: #fdf6e6;
+    line-height: 1;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.48);
+  }
+</style>

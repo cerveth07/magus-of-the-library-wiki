@@ -1,0 +1,291 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { SITE } from '../config/site.mjs';
+import BaseLayout from './BaseLayout.astro';
+import Toc from '../components/wiki/Toc.astro';
+import EntrySources from '../components/wiki/EntrySources.astro';
+import { resolveWikilinksInHtml } from '../lib/wiki-index.mjs';
+import { formatDate } from '../lib/wiki';
+import { feedbackUrl } from '../lib/feedback';
+interface Props {
+  entry: CollectionEntry<'research'>;
+  headings: { slug: string; text: string; depth: number }[];
+}
+const {entry, headings} = Astro.props;
+const d=entry.data;
+const body = resolveWikilinksInHtml(await Astro.slots.render('default'));
+const linkedPosts = new Set(Array.from(
+  body.matchAll(/href="(https:\/\/(?:x\.com|twitter\.com)\/izumimitsu1102\/status\/\d+)"/g),
+  ([, url]) => url,
+));
+const sources = d.sources
+  .filter(({ url }) => !url || !linkedPosts.has(url))
+  .map(({ name, url }) => ({ label: name, url }));
+const sections = sources.length ? [...headings, {slug:'research-sources',text:'出处',depth:2}] : headings;
+const hasToc = sections.some(h => h.depth === 2 || h.depth === 3);
+const hasSpoilers = body.includes('data-spoiler');
+---
+<BaseLayout title={d.title} description={d.summary} kind="entry">
+  <div class="container reading" data-pagefind-body>
+    <span hidden data-pagefind-meta="section:访谈考据" data-pagefind-filter="分类:访谈考据"></span>
+    <span hidden data-pagefind-meta="code:研"></span>
+    <header class="reading__head">
+      <nav class="crumbs" aria-label="位置" data-pagefind-ignore>
+        <a href="/">首页</a>
+        <span aria-hidden="true">◆</span>
+        <a href="/research/">访谈考据</a>
+        <span aria-hidden="true">◆</span>
+        <a href={'/research/?category=' + encodeURIComponent(d.category)}>{d.category}</a>
+      </nav>
+      <h1 data-pagefind-meta="title">{d.title}</h1>
+      <p class="metadata">
+        <span>刊登于 {formatDate(d.published)}</span>
+        {d.originalDate && <span>原发表 {formatDate(d.originalDate)}</span>}
+        {d.author && <span>作者 {d.author}</span>}
+        {d.translator && <span>译者 {d.translator}</span>}
+        {hasSpoilers && <button type="button" class="linkish metadata__progress" data-open-progress data-pagefind-ignore>设置阅读进度</button>}
+      </p>
+    </header>
+    <div class:list={['reading__grid', {'has-toc':hasToc}]}>
+      {hasToc && (
+        <aside class="reading__toc" data-pagefind-ignore>
+          <Toc headings={sections} />
+          {hasSpoilers && (
+            <div class="reading__tools">
+              <button type="button" class="linkish" data-open-progress>设置阅读进度</button>
+            </div>
+          )}
+        </aside>
+      )}
+      <article>
+        {hasToc && (
+          <details class="reading__fold" data-toc-fold data-pagefind-ignore>
+            <summary>目次</summary>
+            <div class="reading__fold-body"><Toc headings={sections} compact /></div>
+          </details>
+        )}
+        <div class="prose" set:html={body}></div>
+        {sources.length > 0 && <EntrySources id="research-sources" sources={sources} />}
+        <footer class="reading__feedback" data-pagefind-ignore>
+          <a class="btn" href={feedbackUrl(d.title, new URL(Astro.url.pathname, Astro.site ?? SITE.url))}>提交勘误 / 反馈</a>
+        </footer>
+      </article>
+    </div>
+  </div>
+</BaseLayout>
+<style>
+  .reading { max-width: 1080px; padding-top: clamp(24px,4vw,56px); }
+  .reading__head { padding-bottom: 22px; border-bottom: 1px solid var(--rule-strong); }
+  .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-family: var(--font-sans); font-size: 0.78rem; letter-spacing: 0.1em; color: var(--ink-4); }
+  .crumbs span { font-size: 0.36rem; color: var(--gold); }
+  .crumbs a { color: var(--ink-2); overflow-wrap: anywhere; }
+  .crumbs a:hover { color: var(--gold-ink); }
+  h1 { font-size: var(--fs-2xl); margin: 12px 0; overflow-wrap: anywhere; }
+  .metadata { display: flex; gap: 4px 18px; flex-wrap: wrap; align-items: baseline; font-size: var(--fs-sm); color: var(--ink-3); }
+  .linkish { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; font-size: var(--fs-sm); text-decoration: underline; }
+  .metadata__progress { display: none; }
+  .reading__grid { margin-top: 28px; }
+  .reading__grid.has-toc { display: grid; grid-template-columns: 175px minmax(0,1fr); gap: clamp(22px,4vw,64px); }
+  article { min-width: 0; max-width: var(--measure); margin-inline: auto; width: 100%; }
+  .reading__grid.has-toc article { margin-inline: 0; }
+  .reading__toc { position: sticky; top: calc(var(--header-h) + 30px); align-self: start; max-height: calc(100dvh - var(--header-h) - 48px); overflow-y: auto; padding: 4px; }
+  .reading__tools { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--rule); }
+  .reading__feedback { margin-top: 24px; }
+  .reading__fold { display: none; }
+  .prose :global(:is(h2, h3):has(+ :is(.research-figure, .research-figures))) { text-align: start; }
+  .prose :global(.research-figure) {
+    margin: 1.3em auto;
+    max-width: var(--figure-width, 100%);
+  }
+  .prose :global(.research-figure--plate) { --figure-width: 32rem; }
+  .prose :global(.research-figure--portrait) { --figure-width: 19rem; }
+  .prose :global(.research-figure--cover) { --figure-width: 11rem; }
+  .prose :global(.research-figure img) { margin-inline: auto; }
+  .prose :global(.research-figure figcaption) { line-height: 1.55; }
+  .prose :global(.research-figure a.research-figure__image) {
+    display: block;
+    width: fit-content;
+    margin-inline: auto;
+    cursor: zoom-in;
+  }
+  .prose :global(.research-figures) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1.25rem;
+    margin: 1.3em 0;
+  }
+  .prose :global(.research-figures > .research-figure) { margin: 0 auto; }
+  .prose :global(.research-gallery) {
+    --figure-width: 38rem;
+    --gallery-height: clamp(14rem, 64vw, 26rem);
+  }
+  .prose :global(.research-gallery--book) {
+    --figure-width: 16rem;
+    --gallery-height: 13rem;
+  }
+  .prose :global(.research-gallery__track) {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 100%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-inline: contain;
+    scrollbar-color: var(--rule-strong) var(--paper-2);
+  }
+  .prose :global(.research-gallery[data-gallery-ready] .research-gallery__track) {
+    scrollbar-width: none;
+  }
+  .prose :global(.research-gallery__slide) {
+    display: grid;
+    place-items: center;
+    block-size: var(--gallery-height);
+    min-inline-size: 0;
+    scroll-snap-align: start;
+  }
+  .prose :global(.research-gallery__slide a) { max-inline-size: 100%; }
+  .prose :global(.research-gallery__slide a:focus-visible) { outline-offset: -2px; }
+  .prose :global(.research-gallery__slide img) {
+    block-size: auto;
+    inline-size: auto;
+    max-block-size: var(--gallery-height);
+    object-fit: contain;
+  }
+  .prose :global(.research-gallery__controls:not([hidden])) {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: .55rem;
+    margin-top: .4rem;
+  }
+  .prose :global(.research-gallery__controls span) {
+    min-inline-size: 4ch;
+    text-align: center;
+    font: var(--fs-sm)/1 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
+  }
+  .prose :global(.research-gallery__controls button) {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--rule-strong);
+    border-radius: 2px;
+    background: var(--card);
+    color: var(--accent);
+    cursor: pointer;
+  }
+  .prose :global(.research-gallery__controls button::after) {
+    content: '';
+    display: block;
+    width: .46rem;
+    height: .46rem;
+    border: solid currentColor;
+    border-width: 1.5px 1.5px 0 0;
+    transform: rotate(45deg);
+  }
+  .prose :global(.research-gallery__controls button[data-gallery-step="-1"]::after) {
+    transform: rotate(225deg);
+  }
+  .prose :global(.research-gallery__controls button[aria-disabled="true"]) {
+    color: var(--ink-4);
+    border-color: var(--rule);
+    cursor: default;
+  }
+  .prose :global(.research-gallery__controls button[aria-disabled="false"]:hover) {
+    background: var(--paper-2);
+    border-color: var(--gold);
+  }
+  .prose :global(.research-figure__panorama) {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    padding-bottom: 5px;
+    scrollbar-color: var(--rule-strong) var(--paper-2);
+  }
+  .prose :global(.research-figure__panorama img) {
+    width: 155rem;
+    max-width: none;
+  }
+  @media (min-width: 640px) {
+    .prose :global(.research-figure--aside) {
+      float: inline-end;
+      position: relative;
+      z-index: 1;
+      width: var(--figure-width, 11rem);
+      margin: .65em 0 1em 1.35em;
+    }
+    .prose :global(:is(h2, h3, h4, hr)) { clear: both; }
+  }
+  @media (max-width: 560px) {
+    .prose :global(.research-figures) { grid-template-columns: minmax(0, 1fr); }
+    .prose :global(.research-figure--cover) { --figure-width: 9rem; }
+  }
+  @media(max-width:900px){
+    .reading__grid.has-toc { display:block; }
+    .reading__toc { display:none; }
+    .metadata__progress { display: inline; }
+    .reading__fold { display:block; margin-bottom:20px; border-block:1px solid var(--rule-strong); }
+    .reading__fold summary { display:flex; align-items:center; gap:.65em; min-height:44px; padding:6px 5px; font-size:var(--fs-sm); font-weight:600; color:var(--gold-ink); cursor:pointer; }
+    .reading__fold summary::-webkit-details-marker { display:none; }
+    .reading__fold summary::after { content:''; width:.42em; height:.42em; margin-inline:auto 8px; flex:none; border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg); }
+    .reading__fold[open] summary::after { transform:rotate(225deg); }
+    .reading__fold-body { padding:4px 0 14px; }
+  }
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('.research-gallery').forEach((gallery) => {
+    const track = gallery.querySelector<HTMLElement>('.research-gallery__track');
+    const controls = gallery.querySelector<HTMLElement>('.research-gallery__controls');
+    const count = controls?.querySelector<HTMLElement>('[data-gallery-count]');
+    const previous = controls?.querySelector<HTMLButtonElement>('[data-gallery-step="-1"]');
+    const next = controls?.querySelector<HTMLButtonElement>('[data-gallery-step="1"]');
+    if (!track || !controls || !count || !previous || !next) return;
+
+    const slides = Array.from(track.querySelectorAll<HTMLElement>('.research-gallery__slide'));
+    let current = -1;
+    const update = () => {
+      const index = track.clientWidth ? Math.round(track.scrollLeft / track.clientWidth) : 0;
+      if (index === current) return;
+      current = index;
+      slides.forEach((slide, position) => { slide.inert = position !== index; });
+      count.textContent = (index + 1) + ' / ' + slides.length;
+      previous.setAttribute('aria-disabled', String(index === 0));
+      next.setAttribute('aria-disabled', String(index === slides.length - 1));
+    };
+    const move = (step: number) => {
+      const index = current + step;
+      if (index >= 0 && index < slides.length) {
+        track.scrollTo({ left: index * track.clientWidth });
+        update();
+      }
+    };
+
+    update();
+    gallery.setAttribute('data-gallery-ready', '');
+    controls.hidden = false;
+    track.addEventListener('scroll', update, { passive: true });
+    previous.addEventListener('click', () => move(-1));
+    next.addEventListener('click', () => move(1));
+    track.addEventListener('keydown', (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      move(event.key === 'ArrowLeft' ? -1 : 1);
+    });
+  });
+
+  const sources = document.getElementById('research-sources');
+  if (sources instanceof HTMLDetailsElement) {
+    const syncSources = () => {
+      if (location.hash === '#research-sources') sources.open = true;
+    };
+    syncSources();
+    addEventListener('hashchange', syncSources);
+    document.querySelectorAll('a[href="#research-sources"]').forEach((link) => {
+      link.addEventListener('click', () => {
+        sources.open = true;
+      });
+    });
+  }
+</script>

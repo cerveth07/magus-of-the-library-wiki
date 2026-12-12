@@ -1,0 +1,84 @@
+---
+/**
+ * 尖拱叶瓣题签（Ogee Cartouche）
+ * 取意《图书馆的大魔法师》单行本扉页标志性的波斯尖拱墨黑金框题签。
+ */
+interface Props {
+  class?: string;
+}
+const { class: cls = '' } = Astro.props;
+---
+
+<div class:list={['cartouche', cls]}>
+  <svg class="cartouche__frame" viewBox="0 0 640 210" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="cartouche-sheen" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f7e3ab" stop-opacity="0.95" />
+        <stop offset="45%" stop-color="#d4ad52" stop-opacity="0.9" />
+        <stop offset="70%" stop-color="#fff0c4" stop-opacity="1" />
+        <stop offset="100%" stop-color="#b28530" stop-opacity="0.9" />
+      </linearGradient>
+    </defs>
+    <path
+      class="cartouche__bg"
+      d="M 56,28 C 195,28 270,22 320,4 C 370,22 445,28 584,28 C 584,64 600,88 634,105 C 600,122 584,146 584,182 C 445,182 370,188 320,206 C 270,188 195,182 56,182 C 56,146 40,122 6,105 C 40,88 56,64 56,28 Z"
+    />
+    <path
+      class="cartouche__outer"
+      stroke="url(#cartouche-sheen)"
+      d="M 56,28 C 195,28 270,22 320,4 C 370,22 445,28 584,28 C 584,64 600,88 634,105 C 600,122 584,146 584,182 C 445,182 370,188 320,206 C 270,188 195,182 56,182 C 56,146 40,122 6,105 C 40,88 56,64 56,28 Z"
+    />
+    <path
+      class="cartouche__inner"
+      d="M 65,36 C 198,36 272,30 320,14 C 368,30 442,36 575,36 C 575,68 589,90 620,105 C 589,120 575,142 575,174 C 442,174 368,180 320,196 C 272,180 198,174 65,174 C 65,142 51,120 20,105 C 51,90 65,68 65,36 Z"
+    />
+    <circle cx="320" cy="9" r="2.2" fill="#f7e3ab" opacity="0.9" />
+    <circle cx="320" cy="201" r="2.2" fill="#f7e3ab" opacity="0.9" />
+  </svg>
+  <div class="cartouche__content">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .cartouche {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    padding: clamp(22px, 3.2vw, 38px) clamp(44px, 6.5vw, 92px);
+    max-width: 100%;
+  }
+  .cartouche__frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    filter: drop-shadow(0 24px 48px rgba(0, 0, 0, 0.65));
+  }
+  .cartouche__bg {
+    fill: rgba(14, 12, 10, 0.84);
+  }
+  .cartouche__outer {
+    fill: none;
+    stroke: var(--gold-bright);
+    stroke-width: 1.6;
+    vector-effect: non-scaling-stroke;
+  }
+  .cartouche__inner {
+    fill: none;
+    stroke: color-mix(in srgb, var(--gold-bright) 52%, transparent);
+    stroke-width: 0.9;
+    vector-effect: non-scaling-stroke;
+  }
+  .cartouche__content {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+  }
+  @media (max-width: 560px) {
+    .cartouche {
+      padding: 34px 30px 32px;
+    }
+  }
+</style>

@@ -1,0 +1,191 @@
+---
+/**
+ * 目次：自动从正文标题生成。
+ * 书签随当前小节的链接定位，在单栏与分栏中都贴着相应的文字。
+ */
+interface Props {
+  headings: { depth: number; slug: string; text: string }[];
+  compact?: boolean;
+}
+const { headings, compact = false } = Astro.props;
+const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const NUM = '一二三四五六七八九十';
+let n = 0;
+const numbered = items.map((h) => ({
+  ...h,
+  num: h.depth === 2 ? (++n <= 10 ? NUM[n - 1] : String(n)) : '',
+}));
+---
+
+{
+  numbered.length > 0 && (
+    <nav class="toc" aria-label="目次" data-toc data-pagefind-ignore>
+      {!compact && (
+        <p class="toc__title">
+          <span>目次</span>
+          <span class="latin">Index</span>
+        </p>
+      )}
+      <ol class="toc__list">
+        {numbered.map((h) => (
+          <li class:list={[`toc__d${h.depth}`]}>
+            <a href={`#${h.slug}`} data-toc-link={h.slug}>
+              {h.num && <span class="toc__num">{h.num}</span>}
+              <span>{h.text}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+
+<style>
+  .toc {
+    font-size: var(--fs-sm);
+  }
+  .toc__title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-weight: 900;
+    letter-spacing: 0.3em;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--gold);
+  }
+  .toc__title .latin {
+    font-style: italic;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: var(--gold-ink);
+  }
+  .toc__list {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .toc li {
+    break-inside: avoid;
+  }
+  .toc a {
+    position: relative;
+    display: flex;
+    gap: 10px;
+    padding: 4px 0 4px 12px;
+    color: var(--ink-3);
+    line-height: 1.55;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .toc a:hover {
+    color: var(--ink);
+  }
+  .toc a[aria-current] {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .toc a[aria-current]::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 1px;
+    top: 0.56em;
+    width: 4px;
+    height: 1.05em;
+    background: var(--gold);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+  }
+  .toc__num {
+    flex: none;
+    width: 1.2em;
+    color: var(--gold-ink);
+    font-weight: 600;
+  }
+  .toc__d3 a {
+    padding-left: 36px;
+    font-size: 0.82rem;
+  }
+</style>
+
+<script>
+  const primary = document.querySelector('[data-toc]');
+  if (primary) {
+    const links = document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]');
+    const headings = Array.from(primary.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'),
+      link => document.getElementById(link.dataset.tocLink!)
+    ).filter((heading): heading is HTMLElement => heading !== null);
+    const label = document.querySelector('[data-toc-current]');
+    const fold = document.querySelector<HTMLDetailsElement>('[data-toc-fold]');
+    const popup = fold?.matches('.entry-fold--toc');
+    const article = fold?.closest('article');
+    let current: HTMLElement | undefined;
+    let pending = false;
+    let anchorLines = new Map<HTMLElement, number>();
+
+    function sync() {
+      pending = false;
+      // 页尾的短章节无法再滚到页眉下，仍应标出读者实际跳到的标题。
+      const atEnd = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
+      const target = atEnd ? document.querySelector(':target') : null;
+      const next = headings.find(heading => heading === target && heading.getBoundingClientRect().top >= 0)
+        ?? headings.findLast(heading => heading.getClientRects().length
+          && heading.getBoundingClientRect().top <= (atEnd ? innerHeight : anchorLines.get(heading) ?? 0));
+      if (current === next) return;
+      current = next;
+      for (const link of links) {
+        if (link.dataset.tocLink === current?.id) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+      if (label) label.textContent = primary?.querySelector('[aria-current]')?.lastElementChild?.textContent ?? '';
+    }
+
+    function schedule() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(sync);
+    }
+    function measureAnchor() {
+      // 锚点留白来自 CSS。对齐跳转落点，避免把紧邻的下一小节提前标亮。
+      const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      anchorLines = new Map(headings.map(heading => [heading, padding + (parseFloat(getComputedStyle(heading).scrollMarginTop) || 0) + 1]));
+      schedule();
+    }
+    addEventListener('scroll', schedule, { passive: true });
+    addEventListener('hashchange', schedule);
+    addEventListener('resize', measureAnchor);
+    if (article) new ResizeObserver(schedule).observe(article);
+    measureAnchor();
+
+    links.forEach(link => {
+      link.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const heading = document.getElementById(link.dataset.tocLink!);
+        if (!heading) return;
+        if (fold?.contains(link)) fold.open = false;
+        if (heading instanceof HTMLDetailsElement) {
+          heading.open = true;
+          heading.querySelector('summary')?.focus({ preventScroll: true });
+        } else {
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+        }
+      });
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && fold?.open && fold.contains(document.activeElement)) {
+        fold.open = false;
+        fold.querySelector('summary')?.focus();
+      }
+    });
+    document.addEventListener('pointerdown', event => {
+      if (popup && fold?.open && !fold.contains(event.target as Node)) {
+        fold.open = false;
+      }
+    });
+    fold?.addEventListener('focusout', event => {
+      if (popup && !fold.contains(event.relatedTarget as Node | null)) {
+        fold.open = false;
+      }
+    });
+  }
+</script>

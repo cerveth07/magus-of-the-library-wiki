@@ -1,0 +1,26 @@
+---
+import { chapterLabel } from '../../lib/wiki';
+
+interface Props {
+  chapter?: string | number;
+  class?: string;
+  inline?: boolean;
+}
+
+const { chapter, class: className, inline = false } = Astro.props;
+const Tag = inline ? 'span' : 'div';
+const showSeal = !inline && !Astro.slots.has('veil');
+---
+
+{chapter === undefined ? <slot /> : (
+  <Tag class:list={[inline ? 'spoiler-inline' : 'spoiler', className]} data-spoiler="" data-ch={String(chapter)} data-pagefind-ignore="all">
+    <button class:list={['spoiler__veil', { 'spoiler__veil--banner': showSeal }]} type="button" aria-expanded="false">
+      <slot name="veil">
+        {showSeal && <span class="spoiler__tag">剧透</span>}
+        <span>读至{chapterLabel(chapter)}揭示</span>
+        {showSeal && <span class="spoiler__action">点击展开</span>}
+      </slot>
+    </button>
+    <Tag class="spoiler__body"><slot /></Tag>
+  </Tag>
+)}

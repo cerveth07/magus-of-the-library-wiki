@@ -1,0 +1,349 @@
+---
+/**
+ * 全站检索对话框（Ctrl/⌘ + K）。
+ * 基于 Pagefind：构建后生成静态索引，无需服务器；对中文做分词。
+ */
+---
+
+<dialog class="search-dialog" data-search-dialog aria-label="检索馆藏">
+  <div class="search-dialog__box">
+    <form class="search-dialog__bar" method="dialog" data-search-form>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m15.5 15.5 5 5"></path></svg>
+      <input
+        type="text"
+        inputmode="search"
+        name="q"
+        placeholder="检索人物、地名、典籍"
+        autocomplete="off"
+        spellcheck="false"
+        role="combobox"
+        aria-label="检索关键词"
+        aria-autocomplete="list"
+        aria-expanded="false"
+        aria-controls="search-results"
+        data-search-input
+      />
+      <button type="button" class="search-dialog__close" data-search-close aria-keyshortcuts="Escape">关闭 <kbd aria-hidden="true">Esc</kbd></button>
+    </form>
+    <div class="search-dialog__body">
+      <ol class="search-results" id="search-results" role="listbox" aria-label="馆藏检索结果" data-search-results></ol>
+      <div class="search-dialog__empty" data-search-empty aria-live="polite">
+        <p class="search-dialog__hint">输入中文译名、日文原名、假名或罗马字开始检索。</p>
+      </div>
+    </div>
+    <div class="search-dialog__foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 切换</span>
+      <span><kbd>Enter</kbd> 前往</span>
+      <a href="/search/" data-search-more>高级检索 →</a>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .search-dialog {
+    width: min(680px, calc(100vw - 24px));
+    max-height: min(640px, 82dvh);
+    margin: 9dvh auto auto;
+    padding: 0;
+    border: 1px solid var(--gold);
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: var(--shadow-pop);
+    overflow: hidden;
+  }
+  .search-dialog[open] {
+    display: flex;
+    animation: pop 0.2s var(--ease);
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.985);
+    }
+  }
+  .search-dialog::backdrop {
+    background: rgba(10, 8, 5, 0.62);
+    backdrop-filter: blur(3px);
+  }
+  .search-dialog__box {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+  }
+  .search-dialog__bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--gold-ink);
+  }
+  .search-dialog__bar:focus-within {
+    border-bottom-color: var(--gold);
+    box-shadow: inset 0 -2px 0 var(--gold);
+  }
+  .search-dialog__bar input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 1.15rem;
+    color: var(--ink);
+    outline: none;
+  }
+  .search-dialog__bar input::placeholder {
+    color: var(--ink-3);
+  }
+  .search-dialog__close {
+    background: none;
+    border: 0;
+    cursor: pointer;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+  .search-dialog kbd {
+    color: var(--ink-2);
+    background: var(--paper-2);
+  }
+  .search-dialog__body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-height: min(120px, 30dvh);
+  }
+  .search-dialog__foot {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    padding: 10px 18px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    color: var(--ink-3);
+  }
+  .search-dialog__foot kbd {
+    margin-right: 3px;
+  }
+  .search-dialog__foot a {
+    margin-left: auto;
+  }
+  @media (max-width: 600px), (max-height: 480px) {
+    .search-dialog {
+      margin-top: 12px;
+      max-height: calc(100dvh - 24px);
+    }
+    .search-dialog__bar { padding: 6px 12px; gap: 8px; }
+    .search-dialog__bar input { font-size: 1rem; }
+    .search-dialog__close { min-height: 44px; }
+    .search-dialog__foot a { font-size: var(--fs-sm); }
+    .search-dialog__close kbd,
+    .search-dialog__foot span {
+      display: none;
+    }
+  }
+</style>
+
+<style is:global>
+  .search-dialog__hint {
+    padding: 28px 22px;
+    color: var(--ink-3);
+    font-size: var(--fs-sm);
+    line-height: 1.75;
+    text-align: center;
+  }
+  .search-dialog__hint a {
+    display: inline-block;
+    margin-top: 6px;
+  }
+  .search-results {
+    list-style: none;
+    margin: 0;
+    padding: 6px;
+  }
+  .search-results:empty {
+    display: none;
+  }
+  .search-result a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    overflow-wrap: anywhere;
+    gap: 2px 14px;
+    padding: 12px 14px;
+    color: var(--ink);
+    border: 1px solid transparent;
+  }
+  .search-result a:hover,
+  .search-result a[aria-selected='true'] {
+    background: var(--paper-2);
+    border-color: var(--rule-strong);
+  }
+  .search-result__sec {
+    grid-row: span 2;
+    align-self: start;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    font-weight: 900;
+    font-size: 0.95rem;
+    color: var(--gold-bright);
+    background: var(--night);
+    border: 1px solid var(--gold);
+    margin-top: 2px;
+  }
+  .search-result__title {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: 0.55em;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+  }
+  .search-result__title small {
+    font-weight: 400;
+    font-size: 0.78rem;
+    color: var(--ink-3);
+    letter-spacing: 0.08em;
+  }
+  .search-result__excerpt {
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+    line-height: 1.7;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  @media (max-width: 600px) {
+    .search-result a { column-gap: 10px; padding-inline: 10px; }
+    .search-result__title { line-height: 1.55; }
+    .search-result__title small { flex-basis: 100%; letter-spacing: 0.04em; }
+  }
+</style>
+
+<script>
+  import { escapeHtml } from '../../lib/html';
+  import { runSearch, renderItem } from '../../scripts/search';
+
+  const dialog = document.querySelector<HTMLDialogElement>('[data-search-dialog]')!;
+  const form = dialog.querySelector<HTMLFormElement>('[data-search-form]')!;
+  const input = dialog.querySelector<HTMLInputElement>('[data-search-input]')!;
+  const list = dialog.querySelector<HTMLOListElement>('[data-search-results]')!;
+  const empty = dialog.querySelector<HTMLElement>('[data-search-empty]')!;
+  const more = dialog.querySelector<HTMLAnchorElement>('[data-search-more]')!;
+  let active = -1;
+  let options: HTMLAnchorElement[] = [];
+  let opener: HTMLElement | null = null;
+  let pending = false;
+  let ticket = 0;
+  let enterTicket: number | undefined;
+
+  function composing(e: KeyboardEvent) {
+    // 部分浏览器以 'Process' 报告输入法处理的按键，包括结束组合输入的回车。
+    return e.isComposing || e.key === 'Process';
+  }
+
+  function open(prefill = '', trigger = document.activeElement) {
+    if (!dialog.open) {
+      opener = trigger instanceof HTMLElement ? trigger : null;
+      dialog.showModal();
+    }
+    if (prefill) input.value = prefill;
+    input.focus();
+    input.select();
+    update();
+  }
+  document.querySelectorAll('[data-search-open]').forEach((b) => b.addEventListener('click', () => open('', b)));
+  document.addEventListener('magus:search', (e) => open((e as CustomEvent<string>).detail ?? ''));
+  document.addEventListener('keydown', (e) => {
+    if (composing(e)) return;
+    if (e.key === 'Escape' && dialog.open) {
+      e.preventDefault();
+      dialog.close();
+      return;
+    }
+    const tag = (e.target as HTMLElement)?.tagName;
+    if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(tag))) {
+      e.preventDefault();
+      open();
+    }
+  });
+  dialog.querySelector('[data-search-close]')?.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    ++ticket;
+    enterTicket = undefined;
+    opener?.focus({ preventScroll: true });
+    opener = null;
+  });
+  // 输入框统一处理结果跳转，隐式提交不能关闭弹窗。
+  form.addEventListener('submit', (e) => e.preventDefault());
+
+  async function update() {
+    const q = input.value.trim();
+    more.href = q ? `/search/?q=${encodeURIComponent(q)}` : '/search/';
+    more.textContent = '高级检索 →';
+    const my = ++ticket;
+    active = -1;
+    options = [];
+    pending = !!q;
+    enterTicket = undefined;
+    input.removeAttribute('aria-activedescendant');
+    input.setAttribute('aria-expanded', 'false');
+    list.replaceChildren();
+    list.setAttribute('aria-busy', String(pending));
+    empty.hidden = false;
+    if (!q) {
+      empty.innerHTML = '<p class="search-dialog__hint">输入中文译名、日文原名、假名或罗马字开始检索。</p>';
+      return;
+    }
+    empty.innerHTML = '<p class="search-dialog__hint">检索中……</p>';
+    const res = await runSearch(q, 8).catch(() => ({ items: [], total: 0, error: '检索未完成，请重试。' }));
+    if (my !== ticket || !dialog.open) return;
+    pending = false;
+    list.setAttribute('aria-busy', 'false');
+    if (res.error) {
+      empty.innerHTML = `<p class="search-dialog__hint">${escapeHtml(res.error)}</p>`;
+      return;
+    }
+    if (!res.items.length) {
+      empty.innerHTML = `<p class="search-dialog__hint">馆藏中尚未找到“${escapeHtml(q)}”。<br/><a href="/contribute/?missing=${encodeURIComponent(q)}">前往编纂指南新建此条目 →</a></p>`;
+      return;
+    }
+    empty.hidden = true;
+    if (res.total > res.items.length) {
+      more.textContent = `查看全部 ${res.total} 条结果 →`;
+    } else {
+      more.textContent = `共 ${res.total} 条 · 高级检索 →`;
+    }
+    list.innerHTML = res.items.map((item, index) => renderItem(item, `search-option-${index}`)).join('');
+    options = [...list.querySelectorAll<HTMLAnchorElement>('a[role="option"]')];
+    input.setAttribute('aria-expanded', 'true');
+    if (enterTicket === my) location.assign(options[0].href);
+  }
+  input.addEventListener('input', update);
+  input.addEventListener('keydown', (e) => {
+    if (composing(e)) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (pending) enterTicket = ticket;
+      else if (options.length) location.assign(options[Math.max(active, 0)].href);
+      else if (input.value.trim()) location.assign(more.href);
+      return;
+    }
+    if (!options.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      options[active]?.setAttribute('aria-selected', 'false');
+      active = active < 0 && step < 0 ? options.length - 1 : (active + step + options.length) % options.length;
+      options[active].setAttribute('aria-selected', 'true');
+      input.setAttribute('aria-activedescendant', options[active].id);
+      options[active].scrollIntoView({ block: 'nearest' });
+    }
+  });
+</script>

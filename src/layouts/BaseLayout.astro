@@ -1,0 +1,152 @@
+---
+import '../styles/fonts.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/ornaments.css';
+import '../styles/prose.css';
+import '../styles/motion.css';
+import Header from '../components/layout/Header.astro';
+import Footer from '../components/layout/Footer.astro';
+import SearchDialog from '../components/search/SearchDialog.astro';
+import GlobalDefs from '../components/ornament/GlobalDefs.astro';
+import { SITE } from '../config/site.mjs';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** 分享预览图路径，默认使用首页中央图书馆昼日主图 */
+  image?: string;
+  /** 页面类型，用于 body class 与 og:type */
+  kind?: 'home' | 'entry' | 'index' | 'tool' | 'page';
+  noindex?: boolean;
+}
+const { title, description = SITE.description, image = '/images/hero-library-day.webp', kind = 'page', noindex = false } = Astro.props;
+const fullTitle = title ? `${title} · ${SITE.title}` : `${SITE.title} · 中文百科`;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? SITE.url).href;
+const ogImage = new URL(image, Astro.site ?? SITE.url).href;
+---
+
+<!doctype html>
+<html lang={SITE.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <style is:inline>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition { navigation: auto; }
+      }
+    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="alternate" type="application/rss+xml" title="访谈考据与馆藏更新" href="/rss.xml" />
+    <meta name="theme-color" content="#12100d" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={kind === 'entry' ? 'article' : 'website'} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <script is:inline>
+      // 在首帧绘制前确定主题，避免闪烁
+      (function () {
+        var t = null;
+        try {
+          t = localStorage.getItem('magus:theme');
+        } catch (e) {}
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+        document.documentElement.classList.add('js');
+      })();
+    </script>
+    <slot name="head" />
+  </head>
+  <body class={`kind-${kind}`}>
+    <a class="skip-link" href="#main">跳到正文</a>
+    {
+      kind === 'entry' && (
+        <div class="read-progress" aria-hidden="true">
+          <div class="read-progress__bar" data-read-progress />
+        </div>
+      )
+    }
+    <GlobalDefs />
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+    <SearchDialog />
+    <script>
+      import { initSpoilers } from '../scripts/spoilers';
+      import { initHoverPreviews } from '../scripts/hover-preview';
+      import { initAtmosphere } from '../scripts/atmosphere';
+      import { landing, pauseWhenOffscreen } from '../scripts/motion';
+      initSpoilers();
+      initHoverPreviews();
+      initAtmosphere();
+
+      // 条目页顶部阅读进度细金条
+      const progBar = document.querySelector<HTMLElement>('[data-read-progress]');
+      if (progBar) {
+        let ticking = false;
+        const syncProg = () => {
+          ticking = false;
+          const doc = document.documentElement;
+          const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+          const ratio = Math.max(0, Math.min(1, window.scrollY / max));
+          progBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+        };
+        addEventListener(
+          'scroll',
+          () => {
+            if (!ticking) {
+              ticking = true;
+              requestAnimationFrame(syncProg);
+            }
+          },
+          { passive: true },
+        );
+        syncProg();
+      }
+
+      // 滚动进入：仅用于带 data-reveal 的叙事性元素
+      const reveals = document.querySelectorAll<HTMLElement>('[data-reveal]');
+      if (reveals.length && 'IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (!e.isIntersecting) continue;
+              e.target.classList.add('is-in');
+              io.unobserve(e.target);
+            }
+          },
+          { rootMargin: '0px 0px -8% 0px' },
+        );
+        reveals.forEach((el) => io.observe(el));
+      } else reveals.forEach((el) => el.classList.add('is-in'));
+
+      // 环境动效离开视口时暂停（日轮纹章、天窗光束等）
+      document.querySelectorAll('.ambient').forEach((m) => pauseWhenOffscreen(m));
+
+      // 落点提示：带锚点进入页面或页内跳转时，目标短暂亮起
+      const land = () => {
+        if (!location.hash) return;
+        let el: Element | null = null;
+        try {
+          el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        } catch {}
+        landing(el);
+      };
+      addEventListener('hashchange', land);
+      if (location.hash) setTimeout(land, 420);
+    </script>
+  </body>
+</html>

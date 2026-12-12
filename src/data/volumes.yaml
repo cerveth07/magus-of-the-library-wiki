@@ -1,0 +1,114 @@
+# 出版志 · 单行本各卷
+# chapters.no 按日文单行本目录使用整数；title 为简中版标题，titleJa 为日版标题。
+# color 取自各卷单行本封面菱形卷标色。
+- id: vol-1
+  no: 1
+  jpDate: '2018-04-06'
+  twDate: '2020-04-15'
+  color: '#1b5e3c'
+  chapters:
+    - { no: 1, title: 丑陋的长耳男孩 }
+    - { no: 2, title: 骑黑马的主人公 }
+    - { no: 3, title: 书的报恩 }
+    - { no: 4, title: 传奇的黎明 }
+- id: vol-2
+  no: 2
+  jpDate: '2018-11-07'
+  twDate: '2022-05-26'
+  color: '#1b3f7d'
+  # 第 2 卷原目次（已据日文单行本目次复核）。
+  chapters:
+    - { no: 5, title: 姐姐的出嫁 }
+    - { no: 6, title: 偷书贼与耍帅不成的少女 }
+    - { no: 7, title: 雷鸣般的声音 }
+    - { no: 8, title: 奔跑吧，长耳怪 }
+    - { no: 9, title: 时钟之翼 }
+- id: vol-3
+  no: 3
+  jpDate: '2019-08-07'
+  twDate: '2025-01-20'
+  color: '#9c4327'
+  # 话数按单行本目次；连载扫描与单行本的区别见卷目校勘记录。
+  chapters:
+    - { no: 10, title: 面具与魔法师, titleJa: 仮面と魔術師 }
+    - { no: 11, title: 卡夫那是乡巴佬的梦想吗？, titleJa: カフナは田舎者の夢を見るか？ }
+    - { no: 12, title: 以防万一的毛病, titleJa: 念の為にいたる病 }
+    - { no: 13, title: 少年与老婆婆, titleJa: 少年と老婆 }
+    - { no: 14, title: 我培养的少年, titleJa: 私が育てた少年 }
+- id: vol-4
+  no: 4
+  jpDate: '2020-06-05'
+  twDate: '2025-06-30'
+  color: '#8a1e46'
+  # 卷次与整数编号据日文单行本目次；简中名取同题连载页，见校勘记录。
+  chapters:
+    - { no: 15, title: 翱翔大陆的赛拉诺族, titleJa: 大陸は狭く飛ぶよセラーノ }
+    - { no: 16, title: 贵族驾到挥刀滴血, titleJa: 貴族来たりて血を垂らす }
+    - { no: 17, title: 无限接近透明的未来, titleJa: 限りなく透明に近い未来 }
+    - { no: 18, title: 老师是不近人情的教室之王, titleJa: 老師は偉ぶる闇の王 }
+    - { no: 19, title: 重逢于阿法察克, titleJa: アフツァックで再会を }
+- id: vol-5
+  no: 5
+  jpDate: '2021-06-07'
+  twDate: '2026-03-30'
+  color: '#535866'
+  # 据对应日文单行本目次，不用译写补简中话名。
+  chapters:
+    - { no: 20, title: 那位少女如此优秀, titleJa: その少女、優秀につき }
+    - { no: 21, title: 困于星空的少女, titleJa: 星に囚われた少女 }
+    - { no: 22, title: 教师与方程, titleJa: 老師の方程式 }
+    # 简中连载题头作「第二十三话 老师和方程 后篇」，卷内日文目次另题。
+    - { no: 23, title: 老师和方程 后篇, titleJa: 大衆文学の夜 }
+    - { no: 24, title: 流星的光芒皆为灵力, titleJa: 流星の光はすべてマナ }
+- id: vol-6
+  no: 6
+  jpDate: '2022-06-07'
+  color: '#452b73'
+  # 据对应日文单行本目次，不用译写补简中话名。
+  chapters:
+    - { no: 25, title: 目标的核心, titleJa: 目標の焦点 }
+    - { no: 26, title: 欠踢的脸, titleJa: けりたい顔面 }
+    - { no: 27, title: 黎明终将到来, titleJa: それでも夜は明ける }
+    - { no: 28, title: 你是一位贤者, titleJa: 貴氏は賢者である }
+    - { no: 29, title: 图图露·修的忧郁, titleJa: トゥトゥル＝シウの憂鬱 }
+- id: vol-7
+  no: 7
+  jpDate: '2023-06-07'
+  color: '#136b73'
+  # 据对应日文单行本目次，不用译写补简中话名。
+  chapters:
+    - { no: 30, title: 图书馆法至上, titleJa: 圕の法を聞け }
+    - { no: 31, title: 小说失格, titleJa: 小説失格 }
+    - { no: 32, title: 沙漏之器, titleJa: 砂時計の器 }
+    - { no: 33, title: 弗密斯的内心, titleJa: インザ・フミス }
+    - { no: 34, title: 护书使者, titleJa: そのときは本をよろしく }
+- id: vol-8
+  no: 8
+  jpDate: '2024-06-06'
+  color: '#6e4c23'
+  chapters:
+    - { no: 35, title: 国家覆灭的唯二方法, titleJa: 国が滅ぶたった二つの方法 }
+    - { no: 36, title: 守护室上阵, titleJa: 守護室がゆく }
+    - { no: 37, title: 做好准备迎击！, titleJa: 迎撃する準備はできていた }
+    - { no: 38, title: 立即前往援助, titleJa: 'いま、護りにゆきます' }
+    - { no: 39, title: 百年孤独, titleJa: 百年の孤独 }
+- id: vol-9
+  no: 9
+  jpDate: '2025-06-06'
+  color: '#24345c'
+  chapters:
+    - { no: 40, title: 室长有话要说, titleJa: 室長からひと言 }
+    - { no: 41, title: 不能承受的生命之轻, titleJa: 存在の耐えられない軽さ }
+    - { no: 42, title: 真心不可辜负, titleJa: 本気を離さないで }
+    - { no: 43, title: 无穷尽的故事, titleJa: はてしない物語 }
+    - { no: 44, title: 告白的假面, titleJa: 告白の仮面 }
+- id: vol-10
+  no: 10
+  jpDate: '2026-06-05'
+  color: '#7e6a1e'
+  chapters:
+    - { no: 45, title: 渴望读到更多故事, titleJa: もっと物語が読みたかった }
+    - { no: 46, title: 笼中舞女, titleJa: 籠の踊り子 }
+    - { no: 47, title: 决定前程的时刻, titleJa: 'そして、進路は決着する' }
+    - { no: 48, title: 好奇心的化身, titleJa: 好奇心の化身 }
+    - { no: 49, title: 沙古拉扎德的故事, titleJa: シャグラザット物語 }

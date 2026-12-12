@@ -1,0 +1,321 @@
+---
+/** 高级检索：Pagefind 全文检索 + 分类筛选 + 空态馆藏快速入口。 */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/layout/PageHero.astro';
+import Miklep from '../components/ornament/Miklep.astro';
+import { SITE } from '../config/site.mjs';
+import { SECTIONS } from '../config/sections.mjs';
+import { getCatalog } from '../lib/wiki';
+
+const { sections } = await getCatalog();
+const hotQueries = [...SITE.quickSearch, '休伦族', '无名之书', '中央图书馆'];
+---
+
+<BaseLayout title="高级检索" description="检索《图书馆的大魔法师》中文百科的全部馆藏。" kind="tool" noindex>
+  <script is:inline slot="head">
+    if (new URLSearchParams(location.search).get('q')?.trim()) {
+      document.documentElement.dataset.searchQuery = '1';
+    }
+  </script>
+  <PageHero title="高级检索" latin="Quaestio" description="检索全馆藏书：支持中文译名、日文原名、假名与罗马字，并可按八志筛选结果。" art="/images/sec-glossary.webp" compact>
+    <form class="sq" role="search" data-sq-form>
+      <input type="search" name="q" placeholder="输入关键词，如西奥、シオ" autocomplete="off" aria-label="检索关键词" data-sq-input />
+      <button type="submit">检索</button>
+    </form>
+  </PageHero>
+
+  <div class="container sr">
+    <div class="sr__filters" role="group" aria-label="按分类筛选" data-sq-filters hidden>
+      <button type="button" class="chip is-on" aria-pressed="true" data-sec="">全部</button>
+      {SECTIONS.map((s) => <button type="button" class="chip" aria-pressed="false" data-sec={s.key}>{s.name}</button>)}
+      <button type="button" class="chip" aria-pressed="false" data-sec="research">访谈考据</button>
+      <button type="button" class="chip" aria-pressed="false" data-sec="mysteries">剧情疑点</button>
+    </div>
+
+    <p class="sr__status" data-sq-status aria-live="polite"></p>
+    <p class="sr__reset" data-sq-reset hidden>
+      <button type="button" class="btn" data-sq-reset-btn>清除分类筛选，在全馆中搜索</button>
+    </p>
+    <ol class="search-results sr__list" data-sq-results></ol>
+
+    <button type="button" class="btn sr__more" data-sq-more hidden>显示更多</button>
+
+    <!-- 空态引导：未输入关键词时提供热门词与八志直达，避免大片空白 -->
+    <div class="sr__idle" data-sq-idle>
+      <div class="sr__hot">
+        <span class="sr__label">常查词条</span>
+        <div class="sr__hot-list">
+          {hotQueries.map((q) => (
+            <button type="button" class="chip" data-quick-q={q}>{q}</button>
+          ))}
+        </div>
+      </div>
+
+      <div class="sr__browse">
+        <p class="sr__label">按八志浏览</p>
+        <div class="sr__sec-grid">
+          {SECTIONS.map((s) => (
+            <a class="sr__sec-card paper-card paper-card--link paper-card--letter" href={`/${s.key}/`} data-section={s.key}>
+              <span class="folio-rule" aria-hidden="true"></span>
+              <span class="sr__sec-info">
+                <strong class="catalog-title">{s.name}</strong>
+                <small class="tnum">{sections[s.key].length} 条</small>
+              </span>
+              <Miklep emblem={s.emblem} />
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .sr__more { display: flex; margin: 20px auto; }
+  :global(.phero__plaque:has(.sq)) { width: min(640px, 100%); }
+  .sq {
+    margin-top: 22px;
+    display: flex;
+    width: 100%;
+    border: 1px solid var(--gold-bright);
+    background: rgba(252, 248, 239, 0.97);
+    box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.55);
+  }
+  .sq:focus-within {
+    outline: 2px solid var(--gold-bright);
+    outline-offset: 4px;
+  }
+  :global(:root[data-theme='dark']) .sq {
+    background: rgba(22, 18, 14, 0.92);
+    border-color: color-mix(in srgb, var(--gold-bright) 72%, transparent);
+  }
+  .sq input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 1.05rem;
+    padding: 12px 16px;
+    color: var(--ink);
+    outline: none;
+  }
+  .sq input::placeholder {
+    color: var(--ink-3);
+    opacity: 1;
+  }
+  .sq button {
+    border: 0;
+    background: var(--night);
+    color: var(--gold-bright);
+    font-weight: 900;
+    letter-spacing: 0.25em;
+    padding: 0 24px;
+    cursor: pointer;
+  }
+  :global(:root[data-theme='dark']) .sq button {
+    background: color-mix(in srgb, var(--gold-bright) 18%, var(--night));
+    border-left: 1px solid color-mix(in srgb, var(--gold-bright) 42%, transparent);
+  }
+  .sr {
+    padding-top: 30px;
+    max-width: 960px;
+    min-height: 60vh;
+  }
+  :global(html[data-search-query='1']) .sr__idle {
+    display: none;
+  }
+  :global(html[data-search-query] .phero--compact) {
+    padding-block: 24px 34px;
+  }
+  :global(html[data-search-query] .phero__desc) {
+    display: none;
+  }
+  :global(html[data-search-query]) .sq { margin-top: 14px; }
+  .sr__reset {
+    margin: 12px 0 16px;
+  }
+  .sr__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .sr__filters .chip { cursor: pointer; }
+  .sr__filters .chip.is-on {
+    background: var(--night);
+    color: var(--gold-bright);
+    border-color: var(--night);
+  }
+  .sr__status {
+    margin: 22px 0 8px;
+    color: var(--ink-3);
+    font-size: var(--fs-sm);
+  }
+  .sr__list { padding: 0; }
+  .sr__list :global(.search-result a) {
+    border-bottom: 1px solid var(--rule);
+    padding: 16px 10px;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .sr__list :global(.search-result a:is(:hover, :focus-visible)) {
+    background-color: var(--paper-2);
+  }
+
+  .sr__idle {
+    margin-top: 20px;
+    display: grid;
+    gap: 28px;
+  }
+  .sr__label {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    letter-spacing: 0.16em;
+    color: var(--gold-ink);
+    margin-bottom: 10px;
+  }
+  .sr__hot-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .sr__hot-list .chip { cursor: pointer; }
+
+  .sr__sec-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 75em) {
+    .sr__sec-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (max-width: 38.75em) {
+    .sr__sec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .sr__sec-card {
+    --miklep-width: 37px;
+    --miklep-emblem-size: 14px;
+    display: flex;
+    align-items: center;
+    min-height: 72px;
+    padding: 10px calc(var(--miklep-width) + 3px) 10px 10px;
+  }
+  .sr__sec-info {
+    display: grid;
+    gap: 2px;
+  }
+  .sr__sec-info strong {
+    font-size: 0.94rem;
+    letter-spacing: 0.04em;
+  }
+  .sr__sec-info small {
+    font-family: var(--font-sans);
+    font-size: 0.74rem;
+    color: var(--ink-3);
+  }
+  @media (max-width: 600px) {
+    :global(html[data-search-query] .phero__latin) { display: none; }
+    :global(html[data-search-query] .phero__title) { font-size: 1.55rem; }
+    .sq input { padding: 10px; font-size: 1rem; }
+    .sq button { padding-inline: 14px; }
+    .sr { padding-top: 16px; }
+    .sr__filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .sr__filters .chip { justify-content: center; min-height: 36px; padding-inline: 2px; }
+    .sr__filters .chip:first-child { grid-column: span 2; }
+    .sr__status { margin: 14px 0 0; }
+    .sr__list :global(.search-result a) { padding: 12px 2px; }
+  }
+</style>
+
+<script>
+  import { LEGACY_CATALOGS } from '../config/sections.mjs';
+  import { runSearch } from '../scripts/search';
+  import { syncResults } from '../scripts/results';
+  import { swapText } from '../scripts/motion';
+
+  const form = document.querySelector<HTMLFormElement>('[data-sq-form]')!;
+  const input = document.querySelector<HTMLInputElement>('[data-sq-input]')!;
+  const list = document.querySelector<HTMLOListElement>('[data-sq-results]')!;
+  const status = document.querySelector<HTMLElement>('[data-sq-status]')!;
+  const resetWrap = document.querySelector<HTMLElement>('[data-sq-reset]')!;
+  const resetBtn = document.querySelector<HTMLButtonElement>('[data-sq-reset-btn]')!;
+  const idle = document.querySelector<HTMLElement>('[data-sq-idle]')!;
+  const more = document.querySelector<HTMLButtonElement>('[data-sq-more]')!;
+  const filterGroup = document.querySelector<HTMLElement>('[data-sq-filters]')!;
+  const filters = [...filterGroup.querySelectorAll<HTMLButtonElement>('[data-sec]')];
+  const pageSize = 50;
+  const legacySections = new Map(Object.entries(LEGACY_CATALOGS).map(([from, to]) => [from.slice(1, -1), to.slice(1, -1)]));
+  let request = 0;
+
+  function navigate(q: string, section: string, page = 1, focusIndex?: number) {
+    const url = new URL(location.href);
+    if (q) url.searchParams.set('q', q); else url.searchParams.delete('q');
+    if (q && section) url.searchParams.set('section', section); else url.searchParams.delete('section');
+    if (page > 1) url.searchParams.set('page', String(page)); else url.searchParams.delete('page');
+    if (url.href !== location.href) history.pushState(null, '', url);
+    render(focusIndex);
+  }
+
+  async function render(focusIndex?: number) {
+    const ticket = ++request;
+    const params = new URLSearchParams(location.search);
+    const q = params.get('q')?.trim() ?? '';
+    const key = q ? params.get('section') ?? '' : '';
+    const active = filters.find(b => b.dataset.sec === (legacySections.get(key) ?? key)) ?? filters[0];
+    const section = active.dataset.sec ? active.textContent!.trim() : '';
+    const page = Number(params.get('page'));
+    const limit = (Number.isSafeInteger(page) && page > 0 ? page : 1) * pageSize;
+    input.value = q;
+    for (const btn of filters) {
+      btn.classList.toggle('is-on', btn === active);
+      btn.setAttribute('aria-pressed', String(btn === active));
+    }
+    idle.hidden = !!q;
+    document.documentElement.toggleAttribute('data-search-query', !!q);
+    if (q) document.documentElement.dataset.searchQuery = '1';
+    filterGroup.hidden = !q;
+    more.hidden = true;
+    resetWrap.hidden = true;
+    if (!q) {
+      syncResults(list, []);
+      swapText(status, '');
+      return;
+    }
+    swapText(status, '检索中……');
+    const res = await runSearch(q, limit, section ? { 分类: section } : undefined)
+      .catch(() => ({ items: [], total: 0, error: '检索未完成，请重试。' }));
+    if (ticket !== request) return;
+    if (res.error) {
+      status.textContent = res.error;
+      syncResults(list, []);
+      return;
+    }
+    syncResults(list, res.items);
+    if (focusIndex !== undefined) list.children[focusIndex]?.querySelector('a')?.focus();
+    more.hidden = res.items.length >= res.total;
+    resetWrap.hidden = res.items.length > 0 || !section;
+    const count = more.hidden
+      ? `共 ${res.items.length} 条结果`
+      : `共 ${res.total} 条结果（已显示 ${res.items.length} 条）`;
+    swapText(status, res.items.length ? count + (section ? `（${section}）` : '') : '没有找到匹配的馆藏。');
+  }
+  const activeSection = () => filters.find(b => b.classList.contains('is-on'))?.dataset.sec ?? '';
+  resetBtn.addEventListener('click', () => navigate(input.value.trim(), ''));
+  input.addEventListener('input', () => {
+    if (!input.value && idle.hidden) navigate('', '');
+  });
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    navigate(input.value.trim(), activeSection());
+  });
+  filters.forEach(b => b.addEventListener('click', () => navigate(input.value.trim(), b.dataset.sec!)));
+  document.querySelectorAll<HTMLButtonElement>('[data-quick-q]').forEach(b =>
+    b.addEventListener('click', () => navigate(b.dataset.quickQ!, activeSection()))
+  );
+  more.addEventListener('click', () => {
+    const params = new URLSearchParams(location.search);
+    navigate(params.get('q') ?? '', activeSection(), Math.floor(list.children.length / pageSize) + 1, list.children.length);
+  });
+  addEventListener('popstate', () => render());
+  render();
+</script>

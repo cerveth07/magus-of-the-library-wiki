@@ -1,0 +1,28 @@
+# 依赖与构建产物
+node_modules/
+dist/
+.astro/
+public/images/thumbs/
+
+# 环境
+.env
+.env.*
+!.env.example
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+
+# 本地参考漫画原稿、临时产物与本地代理状态（严禁纳入版本库）
+magus/
+/archive/
+*.pdf
+*.docx
+*.tmp
+magus-site-audit.json
+.codex/
+CONTEXT.md

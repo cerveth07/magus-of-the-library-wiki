@@ -1,0 +1,145 @@
+---
+/**
+ * 日轮纹章（原创）：同心环、刻度、齿纹、珠串与八芒星。
+ * 取意原作目录页四角的历法石圆盘，用作首页舞台与章节装饰。
+ */
+interface Props {
+  size?: number | string;
+  spin?: boolean;
+  class?: string;
+  /** 中心文字（可选） */
+  center?: string;
+  detail?: 'full' | 'simple';
+}
+const { size = 240, spin = false, class: cls = '', center, detail = 'full' } = Astro.props;
+
+const ticks = Array.from({ length: 72 }, (_, i) => (i * 360) / 72);
+const teeth = Array.from({ length: 36 }, (_, i) => (i * 360) / 36);
+const beads = Array.from({ length: 24 }, (_, i) => (i * 360) / 24);
+const petals = Array.from({ length: 16 }, (_, i) => (i * 360) / 16);
+const rad = (d: number) => (d * Math.PI) / 180;
+const pt = (r: number, d: number) => [r * Math.cos(rad(d - 90)), r * Math.sin(rad(d - 90))] as const;
+const f = (n: number) => n.toFixed(2);
+
+const toothPath = teeth
+  .map((d) => {
+    const step = 360 / 36;
+    const [x1, y1] = pt(78, d - step / 2);
+    const [x2, y2] = pt(89, d);
+    const [x3, y3] = pt(78, d + step / 2);
+    return `M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}L${f(x3)} ${f(y3)}`;
+  })
+  .join('');
+
+const petalPath = petals
+  .map((d) => {
+    const [ax, ay] = pt(36, d - 8);
+    const [bx, by] = pt(56, d);
+    const [cx, cy] = pt(36, d + 8);
+    return `M${f(ax)} ${f(ay)}Q${f(bx)} ${f(by)} ${f(cx)} ${f(cy)}`;
+  })
+  .join('');
+
+// 八芒星：两个正方形叠合
+const sq = (r: number, rot: number) =>
+  [0, 90, 180, 270].map((d) => pt(r, d + rot)).map(([x, y]) => `${f(x)},${f(y)}`).join(' ');
+const width = typeof size === 'number' ? `${size}px` : size;
+---
+
+<!-- 外层用 HTML 元素承载旋转：Chrome 不在合成器上运行 <svg> 元素的动画 -->
+<span class:list={['medallion', cls, { 'is-spinning ambient': spin }]} style={`width:${width}`} aria-hidden="true">
+
+<svg
+  class="medallion__svg"
+  viewBox="-100 -100 200 200"
+  fill="none"
+  stroke="currentColor"
+>
+  <circle r="98" stroke-width="0.8"></circle>
+  <circle r="95.5" stroke-width="0.4" opacity="0.6"></circle>
+  <g class="medallion__ring medallion__ring--outer" stroke-width="0.6">
+    {
+      ticks.map((d, i) => {
+        const [x1, y1] = pt(i % 2 ? 91.5 : 90, d);
+        const [x2, y2] = pt(95.5, d);
+        return <line x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)} />;
+      })
+    }
+  </g>
+  <circle r="90" stroke-width="0.7"></circle>
+  <path class="medallion__ring medallion__ring--teeth" d={toothPath} stroke-width="0.8" stroke-linejoin="round"></path>
+  <circle r="78" stroke-width="0.7"></circle>
+  {
+    detail === 'full' && (
+      <g class="medallion__ring medallion__ring--beads">
+        {beads.map((d) => {
+          const [x, y] = pt(71, d);
+          return <circle cx={f(x)} cy={f(y)} r="2.4" stroke-width="0.6" />;
+        })}
+        {beads.map((d) => {
+          const [x, y] = pt(71, d + 7.5);
+          return <circle cx={f(x)} cy={f(y)} r="0.8" fill="currentColor" stroke="none" />;
+        })}
+      </g>
+    )
+  }
+  <circle r="64" stroke-width="0.7"></circle>
+  <circle r="61.5" stroke-width="0.35" opacity="0.7"></circle>
+  <g class="medallion__star" stroke-width="0.9" stroke-linejoin="miter">
+    <polygon points={sq(58, 0)}></polygon>
+    <polygon points={sq(58, 45)}></polygon>
+    <polygon points={sq(46, 22.5)} stroke-width="0.5" opacity="0.8"></polygon>
+    <polygon points={sq(46, 67.5)} stroke-width="0.5" opacity="0.8"></polygon>
+  </g>
+  {detail === 'full' && <path d={petalPath} stroke-width="0.6" opacity="0.85"></path>}
+  <circle r="33" stroke-width="0.8"></circle>
+  <circle r="30" stroke-width="0.4"></circle>
+  {
+    center ? (
+      <text
+        x="0"
+        y="1"
+        text-anchor="middle"
+        dominant-baseline="central"
+        fill="currentColor"
+        stroke="none"
+        font-size="34"
+        font-weight="900"
+        font-family="var(--font-serif)"
+      >
+        {center}
+      </text>
+    ) : (
+      <g stroke-width="0.8">
+        <polygon points={sq(18, 0)} />
+        <polygon points={sq(18, 45)} />
+        <circle r="5" fill="currentColor" stroke="none" />
+      </g>
+    )
+  }
+</svg>
+</span>
+
+<style>
+  .medallion {
+    display: inline-block;
+    aspect-ratio: 1;
+    color: var(--gold-bright);
+  }
+  .medallion__svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  /* 整枚纹章一起转：只改元素的 transform，由合成器完成，不重绘 SVG */
+  .is-spinning {
+    animation: medallion-spin 240s linear infinite;
+    will-change: transform;
+  }
+  @keyframes medallion-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+</style>

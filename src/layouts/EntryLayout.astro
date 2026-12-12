@@ -1,0 +1,742 @@
+---
+/**
+ * 条目页版式：题签页眉 → 三栏（目次 / 正文 / 信息栏）→ 出处、相关、引见、编纂信息。
+ */
+import { SITE } from '../config/site.mjs';
+import { SECTIONS } from '../config/sections.mjs';
+import { feedbackUrl } from '../lib/feedback';
+import BaseLayout from './BaseLayout.astro';
+import Infobox from '../components/wiki/Infobox.astro';
+import Toc from '../components/wiki/Toc.astro';
+import CharacterRelations from '../components/wiki/CharacterRelations.astro';
+import EntrySources from '../components/wiki/EntrySources.astro';
+import Emblem from '../components/ornament/Emblem.astro';
+import OrnamentRule from '../components/ornament/OrnamentRule.astro';
+import OrnateArch from '../components/ornament/OrnateArch.astro';
+import Linked from '../components/wiki/Linked.astro';
+import { CHARACTER_RELATIONS_ID, getCharacterRelationIndex } from '../lib/character-relations';
+import {
+  placementOf,
+  publicSourceLocator,
+  sectionOf,
+  getBacklinks,
+  entrySearchNames,
+  linkNames,
+  chapterLabel,
+  chapterAnchor,
+  repoEntryUrl,
+  formatDate,
+  urlOf,
+  type WikiEntry,
+} from '../lib/wiki';
+import { resolveWikilinksInHtml } from '../lib/wiki-index.mjs';
+
+interface Props {
+  entry: WikiEntry;
+  headings: { depth: number; slug: string; text: string }[];
+}
+const { entry, headings } = Astro.props;
+const d = entry.data;
+const isCharacter = entry.collection === 'characters';
+const portrait = isCharacter ? d.image : undefined;
+const { section: sec, group } = placementOf(entry);
+const [backlinks, relationIndex] = await Promise.all([
+  getBacklinks(entry),
+  isCharacter ? getCharacterRelationIndex() : undefined,
+]);
+const related = linkNames(d.related);
+const relations = relationIndex?.get(urlOf(entry)) ?? [];
+const showHeadingMeta = !isCharacter || Boolean(d.original || d.romaji || relations.length);
+const editUrl = repoEntryUrl(entry, 'edit');
+const hasSources = d.sources.some(({ chapter, volume, page, label, url }) =>
+  chapter !== undefined || volume !== undefined || publicSourceLocator(page) || label || url,
+);
+const visibleBacklinks = backlinks.slice(0, 6);
+const remainingBacklinks = backlinks.slice(visibleBacklinks.length);
+const backlinkGroups = Map.groupBy(remainingBacklinks, (item) => sectionOf(item).key);
+const entryHeadings = [...headings];
+if (relations.length) entryHeadings.push({ depth: 2, slug: CHARACTER_RELATIONS_ID, text: '人物关系' });
+if (hasSources) entryHeadings.push({ depth: 2, slug: 'entry-sources', text: '出处' });
+if (related.length) entryHeadings.push({ depth: 2, slug: 'entry-related', text: '相关条目' });
+if (backlinks.length) entryHeadings.push({ depth: 2, slug: 'entry-backlinks', text: '引见此条' });
+entryHeadings.push({ depth: 2, slug: 'entry-feedback', text: '条目反馈' });
+// 检索用名称：完整名称 + 按间隔号 / 等号拆开的各段（日文“シオ＝フミス”需拆开才能检索“シオ”）
+const searchNames = [
+  ...new Set(
+    entrySearchNames(entry)
+      .flatMap((n) => [n, ...n.split(/[＝=·・•\s]+/)])
+      .filter(Boolean),
+  ),
+].join(' ');
+// 正文：渲染后再解析维基链接（始终基于最新条目集合，不受内容缓存影响）
+const bodyHtml = resolveWikilinksInHtml(await Astro.slots.render('default'));
+---
+
+<BaseLayout title={d.title} description={d.summary ?? `${sec.name} · ${d.title}`} kind="entry">
+  <div class="entry" data-pagefind-body>
+    <span hidden data-pagefind-meta={`section:${sec.name}`}></span>
+    <span hidden data-pagefind-meta={`code:${sec.code}`}></span>
+    {d.original && <span hidden data-pagefind-meta={`original:${d.original}`}></span>}
+    <span hidden data-pagefind-filter={`分类:${sec.name}`}></span>
+    <span class="visually-hidden" aria-hidden="true" data-pagefind-weight="10">{searchNames}</span>
+
+    <header
+      class:list={['entry-head', { 'entry-head--character': isCharacter, 'entry-head--portrait': portrait }]}
+      style={{ '--sec-spine': sec.spine }}
+    >
+      {
+        !isCharacter && sec.art && (
+          <div class="entry-head__art" aria-hidden="true">
+            <img src={sec.art} alt="" width="1200" height="420" fetchpriority="high" loading="eager" decoding="async" />
+          </div>
+        )
+      }
+      <div class="container entry-head__inner">
+        <nav class="crumbs" aria-label="位置" data-pagefind-ignore>
+          <a href="/">首页</a>
+          <span aria-hidden="true">◆</span>
+          <a href={`/${sec.key}/`}>{sec.name}</a>
+          <span aria-hidden="true">◆</span>
+          <a href={`/${sec.key}/#${encodeURIComponent(group)}`}>{group}</a>
+        </nav>
+        <div class="entry-head__grid">
+          {portrait && (
+            <div class="entry-head__portrait" data-pagefind-ignore="all">
+              <OrnateArch src={portrait.src} alt={portrait.alt ?? d.title} />
+            </div>
+          )}
+          <div class="entry-head__main">
+            <h1 class="entry-head__title">{d.title}</h1>
+            {showHeadingMeta && (
+              <p class="entry-head__meta-line">
+                {!isCharacter && (
+                  <span class="entry-head__sec-pill">
+                    <Emblem name={sec.emblem} size={14} />
+                    {sec.name}
+                  </span>
+                )}
+                {d.original && <span lang="ja">{d.original}</span>}
+                {!isCharacter && d.original && d.romaji && <span class="dot" aria-hidden="true">◆</span>}
+                {d.romaji && <span class="latin">{d.romaji}</span>}
+                {relations.length > 0 && (
+                  <a class="entry-head__jump" href={'#' + CHARACTER_RELATIONS_ID} data-pagefind-ignore>查看人物关系</a>
+                )}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+      <span class="frieze frieze--weave entry-head__frieze" aria-hidden="true"></span>
+    </header>
+
+    <div class="container entry-grid">
+      <aside class="entry-grid__toc" data-pagefind-ignore>
+        <div class="sticky">
+          <Toc headings={entryHeadings} />
+          <div class="entry-tools">
+            <a href={editUrl} rel="noopener">✎ 编辑本条</a>
+            <button type="button" class="entry-tools__copy" data-copy-wikilink={`[[${d.title}]]`}>
+              ⧉ 复制维基内链
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <article class="entry-grid__main">
+        {
+          d.spoiler !== undefined && (
+            <div class="spoiler-banner" data-spoiler-banner data-ch={String(d.spoiler)} data-pagefind-ignore>
+              <span class="spoiler-banner__tag">剧透</span>
+              <p>
+                <span>下文涉及截至<a href={chapterAnchor(d.spoiler)}>{chapterLabel(d.spoiler)}</a>的关键剧情或揭晓</span>
+                <span>当前进度：<strong data-progress-now>未设置</strong></span>
+              </p>
+              <button type="button" class="linkish" data-open-progress>
+                设置进度
+              </button>
+            </div>
+          )
+        }
+        {
+          d.image && (d.summary || d.firstAppearance !== undefined || !portrait) && (
+            <div class="entry-mobile-id" data-pagefind-ignore="all">
+              {!portrait && (
+                <div class:list={['entry-mobile-id__fig', { 'entry-mobile-id__cover': entry.collection === 'books' }]}>
+                  <OrnateArch src={d.image.src} alt={d.image.alt ?? d.title} />
+                </div>
+              )}
+              <div class="entry-mobile-id__info">
+                {d.summary && <p class="entry-mobile-id__summary">{d.summary}</p>}
+                {d.firstAppearance !== undefined && (
+                  <p class="entry-mobile-id__meta tnum">初登场 {chapterLabel(d.firstAppearance)}</p>
+                )}
+              </div>
+            </div>
+          )
+        }
+        <div class="entry-folds" data-pagefind-ignore="all">
+          <details class="entry-fold entry-fold--toc" name="entry-tools" data-toc-fold>
+            <summary>目次<span class="toc-current" data-toc-current></span></summary>
+            <div class="entry-fold__body"><Toc headings={entryHeadings} compact /></div>
+          </details>
+          <details class="entry-fold entry-fold--info" name="entry-tools">
+            <summary>条目资料</summary>
+            <div class="entry-fold__body"><Infobox entry={entry} /></div>
+          </details>
+        </div>
+
+        <div class="prose has-dropcap">
+          <Fragment set:html={bodyHtml} />
+        </div>
+
+        {
+          relations.length > 0 && (
+            <CharacterRelations
+              title={d.title}
+              relations={relations}
+            />
+          )
+        }
+
+        {hasSources && <EntrySources id="entry-sources" sources={d.sources} />}
+
+        {
+          (related.length > 0 || backlinks.length > 0) && (
+            <section class="entry-block" data-pagefind-ignore>
+              <OrnamentRule />
+              {related.length > 0 && (
+                <>
+                  <h2 class="entry-block__title" id="entry-related">相关条目</h2>
+                  <p class="related-inline">
+                    <Linked items={related} sep=" · " />
+                  </p>
+                </>
+              )}
+              {backlinks.length > 0 && (
+                <>
+                  <h2 class="entry-block__title" id="entry-backlinks">引见此条<small class="tnum">{backlinks.length} 条</small></h2>
+                  <ul class="backlinks" aria-label="引用此条的条目">
+                    {visibleBacklinks.map((b) => (
+                      <li><a class="wl" href={urlOf(b)} data-entry-preview>{b.data.title}</a></li>
+                    ))}
+                  </ul>
+                  {remainingBacklinks.length > 0 && (
+                    <details class="backlink-groups">
+                      <summary>按志查看其余 {remainingBacklinks.length} 条</summary>
+                      {SECTIONS.map((section) => {
+                        const items = backlinkGroups.get(section.key);
+                        return items && (
+                          <div class="backlink-group">
+                            <h3>{section.name}<small class="tnum">{items.length} 条</small></h3>
+                            <ul class="backlinks">
+                              {items.map((b) => <li><a class="wl" href={urlOf(b)} data-entry-preview>{b.data.title}</a></li>)}
+                            </ul>
+                          </div>
+                        );
+                      })}
+                    </details>
+                  )}
+                </>
+              )}
+            </section>
+          )
+        }
+
+        <footer class="entry-meta" id="entry-feedback" data-pagefind-ignore>
+          {d.tags.length > 0 && <span>标签：{d.tags.join(' / ')}</span>}
+          <div class="entry-meta__actions">
+            <a class="entry-meta__feedback" href={feedbackUrl(d.title, new URL(Astro.url.pathname, Astro.site ?? SITE.url))}>提交勘误 / 反馈</a>
+            <a href={editUrl} rel="noopener">在 GitHub 上编辑本条</a>
+            <details class="entry-meta__history">
+              <summary>修订记录</summary>
+              {d.updated && <span>最后修订 {formatDate(d.updated)}</span>}
+              <a href={repoEntryUrl(entry, 'commits')} rel="noopener">在 GitHub 查看修订记录</a>
+            </details>
+            <button class="entry-tools__copy entry-meta__copy" type="button" data-copy-wikilink={`[[${d.title}]]`}>复制维基内链</button>
+          </div>
+        </footer>
+      </article>
+
+      <div class="entry-grid__side">
+        <Infobox entry={entry} />
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .entry-head {
+    position: relative;
+    overflow: hidden;
+    padding: 26px 0 36px;
+    background:
+      radial-gradient(ellipse 60% 100% at 8% 0%, color-mix(in srgb, var(--sec-spine) 10%, transparent), transparent 60%),
+      linear-gradient(180deg, color-mix(in srgb, var(--paper-3) 55%, transparent), transparent),
+      var(--paper-2);
+    border-top: 3px solid var(--sec-spine, var(--gold));
+    border-bottom: 1px solid var(--rule-strong);
+  }
+  .entry-head__art {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(560px, 52%);
+    pointer-events: none;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 38%, rgba(0, 0, 0, 0.92) 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 38%, rgba(0, 0, 0, 0.92) 100%);
+  }
+  .entry-head__art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    opacity: 0.24;
+    filter: sepia(0.18) saturate(0.85);
+  }
+  :global(:root[data-theme='dark']) .entry-head__art img {
+    opacity: 0.16;
+  }
+  .entry-head__inner {
+    position: relative;
+    z-index: 1;
+  }
+  .entry-head__frieze {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    --frieze-color: color-mix(in srgb, var(--gold) 78%, transparent);
+  }
+  .crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    color: var(--ink-4);
+  }
+  .crumbs span {
+    font-size: 0.36rem;
+    color: var(--gold);
+  }
+  .crumbs a {
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .crumbs a:hover {
+    color: var(--gold-ink);
+  }
+  .entry-head__grid {
+    display: flex;
+    align-items: center;
+    margin-top: 18px;
+  }
+  .entry-head__portrait { display: none; }
+  .entry-head__main { min-width: 0; overflow-wrap: anywhere; }
+  @media (min-width: 901px) {
+    .entry-head--character { padding-block: 18px 26px; }
+    .entry-head--character .entry-head__grid { margin-top: 10px; }
+    .entry-head--character .entry-head__meta-line { margin-top: 6px; }
+    .entry-head--portrait .entry-head__inner { padding-inline-end: 370px; }
+    .entry-head--portrait + .entry-grid .entry-grid__side {
+      margin-top: -122px;
+      z-index: 3;
+    }
+  }
+  .entry-head__title {
+    font-size: var(--fs-2xl);
+    letter-spacing: 0.08em;
+    line-height: 1.18;
+  }
+  .entry-head__meta-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 10px;
+    color: var(--ink-2);
+    font-size: 1.02rem;
+  }
+  .entry-head__sec-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 1px 9px;
+    background: var(--sec-spine, var(--night));
+    color: #f6ebd1;
+    font-family: var(--font-sans);
+    font-size: 0.74rem;
+    letter-spacing: 0.14em;
+    border: 1px solid color-mix(in srgb, var(--gold-bright) 55%, transparent);
+  }
+  .entry-head__meta-line .latin {
+    font-style: italic;
+    font-size: 1.16rem;
+  }
+  .entry-head__meta-line .dot {
+    font-size: 0.5rem;
+    color: var(--gold);
+  }
+  .entry-head__jump {
+    display: inline-flex;
+    align-items: center;
+    font-size: var(--fs-sm);
+    text-decoration: underline;
+    text-underline-offset: 0.24em;
+  }
+  @media (min-width: 901px) {
+    .entry-head__jump:not(:first-child) {
+      padding-inline-start: 12px;
+      border-inline-start: 1px solid var(--rule-strong);
+    }
+  }
+  .entry-grid {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr) 320px;
+    gap: 48px;
+    padding-top: 44px;
+    background-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--paper) 82%, transparent) 35% 65%, transparent);
+  }
+  .sticky {
+    position: sticky;
+    top: calc(var(--header-h) + 32px);
+    max-height: calc(100dvh - var(--header-h) - 48px);
+    overflow-y: auto;
+    padding: 4px;
+  }
+  .entry-tools {
+    display: grid;
+    gap: 4px;
+    margin-top: 22px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+  }
+  .entry-tools a,
+  .entry-tools__copy {
+    color: var(--ink-3);
+    background: none;
+    border: 0;
+    padding: 2px 0;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+  .entry-tools a:hover,
+  .entry-tools__copy:hover {
+    color: var(--gold-ink);
+  }
+  .entry-grid__main {
+    min-width: 0;
+    max-width: var(--measure);
+  }
+  .entry-folds,
+  .toc-current,
+  .entry-meta__copy {
+    display: none;
+  }
+
+  .spoiler-banner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding: 12px 16px;
+    margin-bottom: 28px;
+    border: 1px solid var(--seal);
+    background: var(--seal-soft);
+    font-size: var(--fs-sm);
+  }
+  .spoiler-banner p {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+  .spoiler-banner__tag {
+    font-weight: 900;
+    letter-spacing: 0.25em;
+    color: var(--seal);
+    border: 1.5px solid var(--seal);
+    padding: 0 0.3em 0 0.55em;
+  }
+  .linkish {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--accent);
+    cursor: pointer;
+    font-size: var(--fs-sm);
+  }
+  .entry-block {
+    margin-top: 56px;
+  }
+  .entry-block__title {
+    font-size: 1.15rem;
+    letter-spacing: 0.2em;
+    margin: 28px 0 14px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .entry-block__title small {
+    font-size: 0.78rem;
+    font-weight: 400;
+    letter-spacing: 0.05em;
+    color: var(--ink-3);
+  }
+  .related-inline {
+    line-height: 2;
+  }
+  .backlinks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+    gap: 2px 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-sm);
+  }
+  .backlinks a { display: block; padding-block: 5px; overflow-wrap: anywhere; }
+  .backlink-groups { margin-top: 12px; border-block-start: 1px solid var(--rule); }
+  .backlink-groups summary { width: fit-content; padding-block: 8px; cursor: pointer; color: var(--accent); font-size: var(--fs-sm); }
+  .backlink-group { margin-block: 12px; }
+  .backlink-group h3 { font-size: var(--fs-sm); margin: 0; }
+  .backlink-group small { margin-inline-start: 0.65em; color: var(--ink-3); font-weight: 400; }
+  .entry-meta__actions { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 4px; font-size: var(--fs-sm); }
+  .entry-meta__history summary { cursor: pointer; }
+  .entry-meta__history[open] { flex-basis: 100%; }
+  .entry-meta__history span,
+  .entry-meta__history a { display: block; margin: 5px 0 0 1em; }
+  .entry-meta__feedback { padding: 4px 10px; border: 1px solid var(--rule-strong); background: var(--card); font-weight: 600; text-decoration: underline; text-underline-offset: .22em; }
+  .entry-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    margin-top: 56px;
+    padding-top: 16px;
+    border-top: 1px solid var(--rule-strong);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    color: var(--ink-3);
+    letter-spacing: 0.05em;
+  }
+
+  @media (max-width: 1240px) {
+    .entry-grid {
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 40px;
+    }
+    .entry-grid__toc,
+    .entry-fold--info {
+      display: none;
+    }
+    .entry-folds {
+      display: contents;
+    }
+    .entry-fold {
+      margin-bottom: 1rem;
+      border-block: 1px solid var(--rule-strong);
+    }
+    .entry-fold--toc {
+      position: sticky;
+      top: calc(var(--header-h) + var(--header-frieze-h));
+      z-index: 35;
+      background: var(--paper);
+    }
+    .toc-current:not(:empty) {
+      display: block;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      border-inline-start: 1px solid var(--rule-strong);
+      padding-inline-start: 0.75em;
+      color: var(--ink-2);
+      font-weight: 400;
+    }
+    .entry-fold--toc .entry-fold__body {
+      position: absolute;
+      inset: 100% 0 auto;
+      max-height: min(60dvh, 26rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 8px;
+      background: var(--card);
+      border: 1px solid var(--rule-strong);
+      box-shadow: var(--shadow-pop);
+    }
+    .entry-fold--toc :global(.toc a) {
+      min-height: 44px;
+      align-items: center;
+    }
+    .entry-grid__main :global([id]) {
+      scroll-margin-top: 44px;
+    }
+    .entry-fold summary {
+      display: flex;
+      align-items: center;
+      gap: 0.65em;
+      min-height: 44px;
+      padding: 6px 5px;
+      font-size: var(--fs-sm);
+      font-weight: 600;
+      color: var(--gold-ink);
+      cursor: pointer;
+    }
+    .entry-fold summary::-webkit-details-marker {
+      display: none;
+    }
+    .entry-fold summary::after {
+      content: '';
+      width: 0.42em;
+      height: 0.42em;
+      margin-inline: auto 8px;
+      flex: none;
+      border: solid currentColor;
+      border-width: 0 1px 1px 0;
+      transform: rotate(45deg);
+    }
+    .entry-fold[open] summary::after {
+      transform: rotate(225deg);
+    }
+    .entry-fold__body {
+      padding: 4px 0 14px;
+    }
+    .entry-meta__copy {
+      display: inline;
+    }
+  }
+  @media (900px < width <= 1240px) {
+    .entry-fold--toc :global(.toc__list) {
+      columns: 2;
+      column-gap: 20px;
+    }
+  }
+  .entry-mobile-id {
+    display: none;
+  }
+  @media (max-width: 900px) {
+    .entry-grid {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 24px;
+    }
+    .entry-grid__side {
+      display: none;
+    }
+    .entry-mobile-id {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--rule-strong);
+      background: var(--card);
+      box-shadow: var(--shadow-card);
+    }
+    .entry-mobile-id__fig {
+      flex: none;
+      width: 62px;
+    }
+    .entry-head__portrait {
+      display: block;
+      flex: none;
+      width: clamp(62px, 19vw, 86px);
+      --arch-position: center top;
+    }
+    .entry-head--portrait + .entry-grid { padding-top: 16px; }
+    .entry-head--portrait + .entry-grid .entry-mobile-id {
+      border: 0;
+      padding: 0;
+      box-shadow: none;
+      background: none;
+    }
+    .entry-head--portrait + .entry-grid .entry-mobile-id__info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 12px;
+    }
+    .entry-mobile-id__cover { --arch-fit: contain; }
+    .entry-mobile-id__info {
+      min-width: 0;
+      display: grid;
+      gap: 4px;
+    }
+    .entry-mobile-id__summary {
+      font-size: var(--fs-sm);
+      line-height: 1.6;
+      color: var(--ink-2);
+    }
+    .entry-mobile-id__meta {
+      font-family: var(--font-sans);
+      font-size: var(--fs-xs);
+      color: var(--gold-ink);
+    }
+    .entry-fold--info {
+      display: block;
+    }
+    .entry-fold--toc { margin-bottom: 0; }
+    .entry-fold--info { border-top: 0; }
+    .entry-grid__main {
+      max-width: none;
+    }
+    .entry-head {
+      padding: 14px 0 19px;
+    }
+    .entry-head__frieze { --frieze-h: 5px; }
+    .entry-head__grid {
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .entry-head__title { font-size: clamp(1.6rem, 7vw, 2rem); }
+    .entry-head__meta-line {
+      margin-top: 6px;
+      gap: 2px 10px;
+      font-size: .9rem;
+    }
+    .entry-head__jump {
+      min-height: 32px;
+    }
+    .spoiler-banner,
+    .sample-note {
+      margin-bottom: 16px;
+      padding: 8px 12px;
+    }
+    .spoiler-banner {
+      flex-wrap: nowrap;
+      gap: 8px;
+      line-height: 1.55;
+    }
+    .spoiler-banner button {
+      min-height: 36px;
+      white-space: nowrap;
+    }
+  }
+</style>
+
+<script>
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-copy-wikilink]')) {
+    const label = btn.textContent;
+    btn.addEventListener('click', async () => {
+      const text = btn.dataset.copyWikilink ?? '';
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = `✓ 已复制 ${text}`;
+        setTimeout(() => {
+          btn.textContent = label;
+        }, 1800);
+      } catch {}
+    });
+  }
+</script>

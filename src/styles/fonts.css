@@ -1,0 +1,8 @@
+/*
+ * 字体全部自托管（不依赖 Google Fonts，保证中国大陆访问）。
+ * 思源宋体按 unicode-range 切片，同一切片供各字重复用。
+ */
+@import '@fontsource-variable/noto-serif-sc';
+@import '@fontsource/cormorant-garamond/latin-500.css';
+@import '@fontsource/cormorant-garamond/latin-500-italic.css';
+@import '@fontsource/cormorant-garamond/latin-600.css';

@@ -1,0 +1,273 @@
+# when 为读者所见的纪年。year 用于归入年代，order 决定同一排序年份内的先后。
+- id: prehistoric-islands
+  era: 远古
+  when: 大陆形成前
+  year: -3006
+  title: 史前群岛与赛拉诺文明
+  summary: 赛拉诺龙族曾在海上群岛繁衍。人类的远祖罗比诺栖居于另一座岛的森林中。
+  entry: 赛拉诺族
+  sources:
+    - { note: 第 1 则, url: "https://x.com/izumimitsu1102/status/1251063088473759745" }
+    - { note: 第 2 则, url: "https://x.com/izumimitsu1102/status/1251063558013476866" }
+- id: serano-war-and-ice-age
+  era: 远古
+  when: 赛拉诺文明末期
+  year: -3005
+  title: 赛拉诺内战与冰期
+  summary: 赛拉诺内战中，交战双方动用魔术。赛拉诺文明覆灭，之后世界进入冰期。
+  entry: 赛拉诺族
+  sources:
+    - { note: 第 3 则, url: "https://x.com/izumimitsu1102/status/1251064192804634626" }
+- id: robino-migration
+  era: 远古
+  when: 冰期
+  year: -3004
+  title: 罗比诺用火与跨岛迁徙
+  summary: 罗比诺学会用火取暖。冰期中，海面下降或冻结，罗比诺各群经岛间通路迁徙。冰期结束后，通路消失，各群重新分居。
+  entry: 阿特拉特纳大陆
+  sources:
+    - { note: 第 4 则, url: "https://x.com/izumimitsu1102/status/1252163501843345410" }
+    - { note: 第 5 则, url: "https://x.com/izumimitsu1102/status/1252163842831859714" }
+    - { note: 第 6 则, url: "https://x.com/izumimitsu1102/status/1252164090434211840" }
+- id: atratnan-continent-formation
+  era: 远古
+  when: 冰期过后
+  year: -3003
+  title: 阿特拉特纳大陆形成
+  summary: 海龙兴盛，阻隔岛间往来。此后，地壳变动引发火山活动与海床隆起，分散的岛屿连成阿特拉特纳大陆。
+  entry: 阿特拉特纳大陆
+  sources:
+    - { note: 第 7 则, url: "https://x.com/izumimitsu1102/status/1253627652730019847" }
+    - { note: 第 8 则, url: "https://x.com/izumimitsu1102/status/1253628162778357761" }
+    - { note: 第 9 则, url: "https://x.com/izumimitsu1102/status/1253629479743680513" }
+- id: galichi-and-early-magic
+  era: 远古
+  when: 大陆形成后
+  year: -3001
+  title: 早期各族的冲突与魔术兴起
+  summary: 罗比诺各支演化为人类后重新相遇，因争夺资源而交战。克里克族的先民加力奇人一度占优，后来败于以阵操纵灵力的一方。
+  entry: 克里克族
+  sources:
+    - { note: 第 10 则, url: "https://x.com/izumimitsu1102/status/1254704787683082240" }
+    - { note: 第 11 则, url: "https://x.com/izumimitsu1102/status/1254705123290279939" }
+    - { note: 第 12 则, url: "https://x.com/izumimitsu1102/status/1254705472277377024" }
+    - { note: 第 13 则, url: "https://x.com/izumimitsu1102/status/1256167695159971842" }
+- id: hobi-kingdom
+  era: 远古
+  when: 加力奇人战败后
+  year: -3000
+  title: 霍比王国建立
+  summary: 战胜加力奇人的城镇居民自称霍比族，建立霍比王国。魔法师守卫城市，学术在此后数百年的太平岁月中渐兴。
+  entry: 霍比族
+  sources:
+    - { note: 第 14 则, url: "https://x.com/izumimitsu1102/status/1256168172153040897" }
+    - { note: 第 15 则, url: "https://x.com/izumimitsu1102/status/1256169241574694913" }
+- id: kado-empire
+  era: 古代
+  when: 霍比王国覆亡之际
+  year: -800
+  title: 可多帝国扩张与「大魔法师」称号
+  summary: 可多族制成可供常人施术的魔法书，一夜间击败霍比王国，继而向外扩张。第二代皇帝自号「大魔法师」，此号后为各族和组织的首领沿用。
+  entry: 可多帝国
+  sources:
+    - { note: 第 16 则, url: "https://x.com/izumimitsu1102/status/1257243646706905095" }
+    - { note: 第 17 则, url: "https://x.com/izumimitsu1102/status/1257244332928536577" }
+- id: huron-origin
+  era: 古代
+  when: 可多帝国时期
+  year: -700
+  title: 休伦族的形成
+  summary: 可多族驱使扎古瓦族袭击大陆西部的海达族村落。扎古瓦族与海达族的混血后裔后来以休伦族为名。
+  entry: 休伦族
+  sources:
+    - { note: 第 18 则, url: "https://x.com/izumimitsu1102/status/1257244779600998400" }
+- id: lakota-independence
+  era: 古代
+  when: 可多帝国后期
+  year: -699
+  title: 拉科塔商都独立与可多帝国覆亡
+  summary: 重税与宗教压制激起西部商都的拉科塔人反抗。商都独立后，其他地方相继脱离，可多帝国最终亡于内战。
+  entry: 可多帝国
+  sources:
+    - { note: 第 19 则, url: "https://x.com/izumimitsu1102/status/1258696882789838857" }
+    - { note: 第 20 则, url: "https://x.com/izumimitsu1102/status/1258698567880896512" }
+    - { note: 第 21 则, url: "https://x.com/izumimitsu1102/status/1258698569260793856" }
+- id: movable-type-printing
+  era: 古代
+  when: 拉科塔时代
+  year: -122
+  title: 活字印刷机问世
+  summary: 活字印刷使文书得以大量印制，传单也成为传播政见的手段。
+  entry: 书籍与图书馆的早期历史
+  sources:
+    - { note: 第 22 则, url: "https://x.com/izumimitsu1102/status/1259787879204532225" }
+- id: sea-land-war
+  era: 近代
+  when: 帕雷纳停战前约二十六年
+  year: -121
+  title: 克里克族自由宣言与海陆战争
+  summary: 克里克族祭司威尔波瓦发表《克里克族自由宣言》，拉科塔族内部爆发海陆战争。反对奴隶制度的沿海拉科塔族获胜，奴隶制度废除。
+  entry: 海陆战争
+  chapter: 26
+  sources:
+    - { note: 第 23 则, url: "https://x.com/izumimitsu1102/status/1259788813238300672" }
+    - { note: 第 23 则续帖, url: "https://x.com/izumimitsu1102/status/1259788814681161728" }
+    - { note: 第 24 则, url: "https://x.com/izumimitsu1102/status/1259788971917242368" }
+- id: wormwood-and-ashen-white-death
+  era: 近代
+  when: 民族大战前
+  year: -98
+  title: 灰雾蔓延与灾厄讨伐
+  summary: 《大魔法师的传说》记载，苦艾的使者在大陆降下灾祸，七位魔法师联手讨伐。
+  entry: 苦艾的使者
+  chapter: 4
+  spoilerDetails:
+    - { chapter: 4, text: 传说中，七位魔法师将使者封入石棺，大片土地仍被灰白色之死笼罩。 }
+  sources:
+    - { note: 第 25 则, url: "https://x.com/izumimitsu1102/status/1263793086729121792" }
+    - { note: 第 26 则, url: "https://x.com/izumimitsu1102/status/1263793088260120577" }
+    - { note: 第 27 则, url: "https://x.com/izumimitsu1102/status/1263793090004840448" }
+    - { note: 第 28 则, url: "https://x.com/izumimitsu1102/status/1264897959059091457" }
+- id: calamity-relief
+  era: 近代
+  when: 灾厄过后
+  year: -97
+  order: 1
+  title: 救济灾民与筹划收存书籍
+  summary: 泉光公开的大陆史设定记载，救援者在救济灾民时收到难民携来的书籍，由此筹划收容地。
+  sources:
+    - { note: 第 29 则, url: "https://x.com/izumimitsu1102/status/1264897961206530048" }
+    - { note: 第 30 则, url: "https://x.com/izumimitsu1102/status/1264897962703876101" }
+- id: ethnic-war-outbreak
+  era: 近代
+  when: 灾后各族争地之际
+  year: -97
+  order: 2
+  title: 民族大战爆发
+  summary: 据《大魔法师的传说》，各族因争夺灾后剩余的土地而交战。战胜者压制败者的文化，毁弃败者留下的文献。
+  entry: 民族大战
+  chapter: 4
+  sources:
+    - { note: 第 31 则, url: "https://x.com/izumimitsu1102/status/1266354490338234376" }
+- id: first-library
+  era: 近代
+  when: 民族大战期间
+  year: -96
+  title: 巴乌安图城收存难民文献
+  summary: 战时有难民带着文献抵达阿法察克，文献在巴乌安图城得到保管。城中的馆舍后来成为中央图书馆的前身。
+  entry: 中央图书馆
+  chapter: [19, 20]
+  spoilerDetails:
+    - { chapter: 19, text: 可玛珂在库普鲁王室的协助下安置这些书籍。 }
+- id: ethnic-war
+  era: 近代
+  when: 民族大战末年
+  year: -95
+  order: 1
+  title: 帕雷纳会议与停战
+  summary: 各族在帕雷纳商议停战，将《关于书籍出版的宣言》列入协议。泉光公开的大陆史设定称，各族依议定书在未受灰白色之死侵袭的土地上划分自治区。
+  entry: 民族大战
+  chapter: 20
+  spoilerDetails:
+    - { chapter: 19, text: 据泉光公开的大陆史设定，可玛珂夺取休伦方据点「绿之台座」，休伦方随后同意停战。 }
+  sources:
+    - { note: 第 32 则, url: "https://x.com/izumimitsu1102/status/1266354492313755651", spoiler: 19 }
+    - { note: 第 33 则, url: "https://x.com/izumimitsu1102/status/1266354494582870016" }
+- id: central-library-founded
+  era: 近代
+  when: 帕雷纳停战后
+  year: -95
+  order: 2
+  title: 中央图书馆成立
+  summary: 停战后，中央图书馆成立并陆续整备各地的图书馆。建馆两年后，图书馆法颁行。
+  entry: 中央图书馆
+  chapter: 20
+  spoilerDetails:
+    - { chapter: 19, text: 可玛珂·卡乌利凯负责建馆。泉光公开的大陆史设定将馆方描述为独立于各自治区政府的文献管理机构。 }
+  sources:
+    - { note: 第 34 则, url: "https://x.com/izumimitsu1102/status/1267444785129742337", spoiler: 19 }
+- id: truce-and-turnover
+  era: 近代
+  when: 停战后约九十五年间
+  year: -94
+  title: 停战秩序与各族领袖更替
+  summary: 泉光公开的大陆史设定记载，停战后仍有局部战事，旧一代领袖多次联手平息争端。此后，战时领袖陆续交班。
+  entry: 民族大战
+  sources:
+    - { note: 第 35 则, url: "https://x.com/izumimitsu1102/status/1267444787319169024" }
+    - { note: 第 36 则, url: "https://x.com/izumimitsu1102/status/1267444788715900928" }
+- id: amun-library-fire
+  era: 本篇
+  when: 西奥童年
+  year: -7
+  title: 卡夫那远征阿蒙村
+  summary: 中央图书馆派卡夫那赴阿蒙村查访一册发光的旧书。西奥在村里结识了赛德娜。
+  entry: 阿蒙村
+  chapter: [1, 3, 4]
+  spoilerDetails:
+    - { chapter: 3, text: 远征队驻村期间，阿蒙图书馆起火。 }
+    - { chapter: 4, text: 村民与远征队合力救人，远征队随即抢修旧书。 }
+- id: shio-exam
+  era: 本篇
+  when: 停战九十五年后
+  year: 0
+  order: 1
+  title: 西奥赴阿法察克应考
+  summary: 十三岁的西奥离开阿蒙村，赴阿法察克参加司书选拔。
+  entry: 西奥·弗密斯
+  chapter: [4, 14, 18]
+  spoilerDetails:
+    - { chapter: 14, text: 西奥等到了录取通知。 }
+- id: central-library-succession
+  era: 本篇
+  when: 停战九十五年后
+  year: 0
+  order: 2
+  title: 中央图书馆筹备总代表推选
+  summary: 中央图书馆着手推选下一任总代表。馆员在商议继任人选时，谈及各自治区可能在交接之际索还文献。
+  entry: 中央图书馆总代表推选
+  chapter: [24, 25]
+- id: marijiaduo-publication-review
+  era: 本篇
+  when: 西奥实习期间
+  year: 0
+  order: 3
+  title: 《玛力加多》出版审议
+  summary: 《玛力加多》引发停版请愿，青少年保护会指书中有对现实民族的影射，中央图书馆为此举行审议。
+  entry: 玛力加多
+  chapter: [30, 31]
+  spoilerDetails:
+    - { chapter: 31, text: 中央图书馆准许该书继续出版并在各馆上架。 }
+- id: aftzaak-great-spirit-recovery
+  era: 本篇
+  when: 实习司书外勤期间
+  year: 0
+  order: 4
+  title: 阿法察克巨形精灵事件
+  summary: 阿法察克城中出现巨形精灵，警卫队向中央图书馆求援。
+  entry: 阿法察克巨形精灵事件
+  chapter: [36, 38, 39]
+  spoilerDetails:
+    - { chapter: 38, text: 守护室回收精灵。 }
+    - { chapter: 39, text: 各方参与后续救助与重建。 }
+- id: cohort-86-assignments
+  era: 本篇
+  when: 实习满一年
+  year: 0
+  order: 5
+  title: 第八十六期司书分室
+  summary: 中央图书馆在实习期满时安排司书分室，并准许综合成绩居前三的学员自行选室。
+  entry: 实习司书分室
+  chapter: [17, 47, 48]
+  spoilerDetails:
+    - { chapter: 47, text: 西奥入涉外室任职。 }
+- id: shio-lakota-library-negotiation
+  era: 本篇
+  when: 分室后
+  year: 0
+  order: 6
+  title: 分室后的外勤安排
+  entry: 中央图书馆
+  chapter: "53.1"
+  spoilerDetails:
+    - { chapter: "53.1", text: 拉科塔一座镇子有意建馆，西奥随远征队赴当地洽商订约。 }

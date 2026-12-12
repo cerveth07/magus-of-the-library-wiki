@@ -1,0 +1,72 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/layout/PageHero.astro';
+import EntrySources from '../../components/wiki/EntrySources.astro';
+import Linked from '../../components/wiki/Linked.astro';
+import SpoilerBlock from '../../components/wiki/SpoilerBlock.astro';
+import { compareChapter } from '../../lib/chapter-index.mjs';
+import { linkNames } from '../../lib/wiki';
+
+const entries = (await getCollection('mysteries')).sort((a, b) => a.data.order - b.data.order);
+---
+<BaseLayout title="剧情疑点" description="汇整原作尚未揭晓的伏笔与已出现的线索，按阅读进度渐次展开。" kind="tool">
+  <div data-pagefind-body>
+  <span hidden data-pagefind-meta="title:剧情疑点"></span>
+  <span hidden data-pagefind-meta="section:剧情疑点" data-pagefind-filter="分类:剧情疑点"></span>
+  <span hidden data-pagefind-meta="code:考"></span>
+  <PageHero title="剧情疑点" latin="Quaestiones" art="/images/sec-artifacts.webp" compact
+    description="汇整原作尚未揭晓的伏笔与已出现的线索，按阅读进度渐次展开。">
+    <a class="inquiry__back" href="/research/#plot-mysteries">返回访谈考据</a>
+  </PageHero>
+  <div class="container inquiry">
+    <aside class="inquiry__index" aria-label="疑点目录" data-pagefind-ignore>
+      <h2>疑点目录</h2>
+      <nav>{entries.map(({ id, data }) => <a href={`#${id}`}>{data.title}</a>)}</nav>
+      <button type="button" class="linkish" data-open-progress>设置阅读进度</button>
+    </aside>
+    <div class="inquiry__sheets">
+      {entries.map(({ id, data }) => {
+        // Array.prototype.sort() forces undefined to the end without calling compareFn, so normalize to null first.
+        const levels = [...new Set(data.clues.map(c => c.spoiler ?? null))].sort((a, b) => compareChapter(a ?? 0, b ?? 0));
+        return <article id={id} class="inquiry__sheet paper-card paper-card--manuscript paper-card--interactive">
+          <span class="folio-corners" aria-hidden="true"></span>
+          <h2 class="catalog-title">{data.title}</h2>
+          <span class="durak" aria-hidden="true"></span>
+          <p class="inquiry__summary">{data.summary}</p>
+          {levels.map(level => {
+            const clues = data.clues.filter(c => (c.spoiler ?? null) === level);
+            return <div class="inquiry__leaf"><SpoilerBlock chapter={level ?? undefined}>
+              <h3>{level === null ? '线索' : '后续线索'}</h3>
+              {clues.map(c => <p class="inquiry__clue">{c.text}</p>)}
+              <EntrySources sources={clues.map(({ chapter, location }) => ({ chapter, page: location }))} />
+            </SpoilerBlock></div>;
+          })}
+          {data.unresolved && <p class="inquiry__unresolved">{data.unresolved}</p>}
+          {data.related.length > 0 && <p class="inquiry__related">关联词条　<Linked items={linkNames(data.related)} /></p>}
+        </article>;
+      })}
+    </div>
+  </div>
+  </div>
+</BaseLayout>
+<style>
+  .inquiry__back { display: inline-block; margin-top: 8px; color: var(--night-ink); text-decoration: underline; }
+  .inquiry { max-width: 1140px; margin-top: 36px; display: grid; grid-template-columns: 210px minmax(0,1fr); align-items: start; gap: clamp(24px,5vw,76px); }
+  .inquiry__index { position: sticky; top: calc(var(--header-h) + 26px); }
+  .inquiry__index h2 { font-size: 1rem; letter-spacing: .12em; padding-bottom: 9px; border-bottom: 1px solid var(--gold); }
+  .inquiry__index nav { display: grid; margin: 8px 0 14px; }
+  .inquiry__index a { padding: 6px 0; font-size: var(--fs-sm); }
+  .linkish { cursor: pointer; font: inherit; font-size: var(--fs-sm); color: var(--accent); border: 0; background: transparent; padding: 0; text-decoration: underline; }
+  .inquiry__sheets { display: grid; gap: 22px; }
+  .inquiry__sheet { padding: clamp(16px,3vw,32px); }
+  .inquiry__sheet h2 { font-size: clamp(1.16rem,2vw,1.48rem); }
+  .inquiry__summary { margin: 3px 0 18px; color: var(--ink-2); text-wrap: pretty; }
+  .inquiry__leaf + .inquiry__leaf { margin-top: 8px; }
+  .inquiry__leaf h3 { color: var(--gold-ink); font: 600 .83rem var(--font-sans); margin: 5px 0; }
+  .inquiry__clue + .inquiry__clue, .inquiry__unresolved { margin-top: 12px; }
+  .inquiry__leaf :global(.entry-sources) { margin-top: 10px; }
+  .inquiry__related { font-size: var(--fs-sm); color: var(--ink-3); }
+  .inquiry__related { margin-top: 8px; }
+  @media(max-width:760px){ .inquiry { grid-template-columns: minmax(0,1fr); margin-top: 24px; } .inquiry__index { position: static; } .inquiry__index nav { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 12px; } }
+</style>

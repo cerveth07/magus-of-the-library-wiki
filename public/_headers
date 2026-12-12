@@ -1,0 +1,16 @@
+# Cloudflare Pages 响应头
+# 带哈希的静态资源（JS/CSS/字体切片）可长期缓存
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Pagefind 索引分片带哈希；入口文件需随每次部署更新
+/pagefind/*
+  Cache-Control: public, max-age=3600
+
+# 静态配图与自动生成的目录缩略图
+/images/*
+  Cache-Control: public, max-age=2592000
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

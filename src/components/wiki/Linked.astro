@@ -1,0 +1,25 @@
+---
+/** 渲染名称引用：能解析到条目则为维基链接，否则为纯文本；多项以顿号分隔。 */
+import type { Linked as L } from '../../lib/wiki';
+interface Props {
+  items: (L | null)[];
+  sep?: string;
+}
+const { items, sep = '、' } = Astro.props;
+const list = items.filter(Boolean) as L[];
+---
+
+{
+  list.map((it, i) => (
+    <Fragment>
+      {it.url ? (
+        <a class="wl" href={it.url} title={it.summary}>
+          {it.text}
+        </a>
+      ) : (
+        <span>{it.text}</span>
+      )}
+      {i < list.length - 1 && sep}
+    </Fragment>
+  ))
+}

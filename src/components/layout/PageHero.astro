@@ -1,0 +1,319 @@
+---
+import Emblem from '../ornament/Emblem.astro';
+import Medallion from '../ornament/Medallion.astro';
+
+interface Props {
+  title: string;
+  latin?: string;
+  description?: string;
+  tint?: string;
+  art?: string;
+  compact?: boolean;
+  spread?: 'atlas' | 'chronicle';
+}
+const {
+  title,
+  latin,
+  description,
+  tint = '#3a2a14',
+  art,
+  compact = false,
+  spread,
+} = Astro.props;
+const theater = spread === 'chronicle';
+const companion = theater
+  ? { path: '/atlas/', title: '舆图', emblem: 'compass' }
+  : { path: '/chronicle/', title: '大陆年表', emblem: 'sun' };
+---
+
+<header
+  class:list={['phero', { 'phero--compact': compact, 'phero--art': Boolean(art), 'phero--theater': theater, 'phero--spread': spread }]}
+  style={`--tint:${tint}`}
+  data-puppet-stage={theater ? '' : undefined}
+>
+  {
+    art && (
+      <div class="phero__bg" aria-hidden="true">
+        {theater && <img class="phero__bg-shadow" src={art} alt="" width="1376" height="768" loading="eager" decoding="async" />}
+        <img class="phero__bg-img" src={art} alt="" width="1376" height="768" fetchpriority="high" loading="eager" decoding="async" />
+        <div class="phero__scrim" />
+      </div>
+    )
+  }
+  {!spread && <Medallion class="phero__medal" size={460} spin />}
+
+  <div class="container phero__inner">
+    <div class="phero__plaque">
+      <h1 class="phero__title">{title}</h1>
+      {
+        latin && (
+          <p class="phero__latin latin">
+            <span class="phero__rule" aria-hidden="true" />
+            <span>{latin}</span>
+            <span class="phero__rule" aria-hidden="true" />
+          </p>
+        )
+      }
+      {description && <p class="phero__desc">{description}</p>}
+      <slot />
+    </div>
+  </div>
+  {spread && (
+    <a class="phero__leaf" href={companion.path}>
+      <Emblem name={companion.emblem} size={19} />
+      {companion.title}
+      <span aria-hidden="true">{theater ? '←' : '→'}</span>
+    </a>
+  )}
+  <span class:list={['frieze', spread ? 'frieze--toc' : 'frieze--weave', 'phero__frieze']} aria-hidden="true"></span>
+</header>
+
+<style>
+  .phero {
+    --px: 0px;
+    --py: 0px;
+    position: relative;
+    overflow: hidden;
+    color: var(--night-ink);
+    background:
+      radial-gradient(ellipse 68% 95% at 50% 118%, color-mix(in srgb, var(--tint) 88%, transparent) 0%, transparent 66%),
+      linear-gradient(180deg, #0d0b09 0%, var(--night) 100%);
+    padding: 58px 0 66px;
+    text-align: center;
+  }
+  .phero--compact {
+    padding: 44px 0 54px;
+  }
+  .phero__bg {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .phero__bg-img,
+  .phero__bg-shadow {
+    position: absolute;
+    inset: -14px;
+    width: calc(100% + 28px);
+    max-width: none;
+    height: calc(100% + 28px);
+    object-fit: cover;
+    object-position: center 48%;
+  }
+  .phero__bg-img {
+    opacity: 0.64;
+    filter: saturate(1.04) contrast(1.04);
+    transform: translate3d(var(--px), var(--py), 0) scale(1.02);
+    transition: transform 240ms var(--ease-out);
+  }
+  .phero--theater .phero__bg-img {
+    transform: translate3d(calc(var(--px) * 1.15), calc(var(--py) * 0.9), 0) scale(1.03);
+  }
+  /* 皮影纸幕背后错位柔焦投影层：随光标微动营造灯影摇曳感 */
+  .phero__bg-shadow {
+    opacity: 0.34;
+    filter: blur(5px) sepia(0.6) brightness(0.65);
+    mix-blend-mode: multiply;
+    transform: translate3d(calc(var(--px) * -1.4 + 6px), calc(var(--py) * -1.1 + 4px), 0) scale(1.04);
+    transition: transform 320ms var(--ease-out);
+  }
+  .phero__scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 56% 90% at 50% 50%, rgba(12, 10, 8, 0.72) 0%, rgba(12, 10, 8, 0.46) 56%, rgba(10, 8, 6, 0.74) 100%),
+      linear-gradient(180deg, rgba(12, 10, 8, 0.44) 0%, rgba(12, 10, 8, 0.14) 48%, rgba(12, 10, 8, 0.68) 100%);
+  }
+  .phero__medal {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    opacity: 0.09;
+    pointer-events: none;
+  }
+  .phero__inner {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    justify-items: center;
+  }
+  .phero__plaque {
+    display: grid;
+    justify-items: center;
+  }
+  .phero__title {
+    font-size: clamp(2rem, 1.35rem + 2.6vw, 3.1rem);
+    letter-spacing: 0.28em;
+    padding-left: 0.28em;
+    color: #f7efdc;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.62);
+  }
+  .phero__latin {
+    margin-top: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    font-style: italic;
+    font-size: 1.08rem;
+    letter-spacing: 0.14em;
+    color: var(--gold-bright);
+  }
+  .phero__rule {
+    width: 34px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-bright));
+    opacity: 0.72;
+  }
+  .phero__rule:last-child {
+    background: linear-gradient(270deg, transparent, var(--gold-bright));
+  }
+  .phero--spread .phero__rule {
+    position: relative;
+  }
+  .phero--spread .phero__rule::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 5px;
+    height: 5px;
+    background: var(--gold-bright);
+    transform: translateY(40%) rotate(45deg);
+  }
+  .phero--spread .phero__rule:last-child::after { left: 0; }
+  .phero__desc {
+    margin-top: 14px;
+    max-width: 42em;
+    color: #dfd2b8;
+    line-height: 1.8;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+  }
+  .phero__frieze {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    --frieze-color: color-mix(in srgb, var(--gold-bright) 58%, transparent);
+  }
+  .phero--spread {
+    --spread-fade: color-mix(in srgb, var(--night-2) 91%, transparent);
+    --spread-focus: 69%;
+    background: var(--night-2);
+    padding: 23px 0 30px;
+    display: grid;
+    align-items: center;
+    min-height: clamp(174px, 14vw, 238px);
+    text-align: start;
+  }
+  .phero--theater { --spread-focus: 78%; }
+  .phero--spread .phero__bg-img,
+  .phero--spread .phero__bg-shadow {
+    left: auto;
+    width: max(78%, 700px);
+    object-position: center var(--spread-focus);
+    mask-image: linear-gradient(90deg, transparent, #000 31%);
+  }
+  .phero--spread .phero__bg-img {
+    opacity: .92;
+    filter: saturate(.93) sepia(.12);
+  }
+  .phero--spread .phero__scrim {
+    background:
+      linear-gradient(90deg, var(--night) 0, var(--spread-fade) max(320px, 50% - 430px), transparent max(580px, 48%)),
+      linear-gradient(0deg, var(--spread-fade), transparent 20%, transparent 80%, #0005);
+  }
+  .phero--spread .phero__inner {
+    max-width: 1640px;
+    justify-items: start;
+  }
+  .phero--spread .phero__plaque {
+    justify-items: start;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    column-gap: 18px;
+  }
+  .phero--spread .phero__title {
+    font-size: clamp(2rem, 3vw, 2.75rem);
+    padding: 0;
+    letter-spacing: .13em;
+  }
+  .phero--spread .phero__latin {
+    letter-spacing: .085em;
+    gap: 10px;
+    margin: 0;
+  }
+  .phero--spread .phero__rule { width: 23px; }
+  .phero--spread .phero__desc {
+    grid-column: 1 / -1;
+    margin-top: 12px;
+    font-size: .94rem;
+    color: var(--night-ink);
+    letter-spacing: .04em;
+  }
+  .phero__leaf {
+    position: absolute;
+    top: 22px;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 0 20px 0 18px;
+    z-index: 2;
+    background: var(--night-2);
+    color: var(--night-ink);
+    border: solid var(--gold-bright);
+    border-width: 1px 0 1px 1px;
+    box-shadow: 0 3px 12px #0004;
+    font-size: .94rem;
+    letter-spacing: .08em;
+  }
+  .phero__leaf :global(svg), .phero__leaf span { color: var(--gold-bright); }
+  .phero__leaf:is(:hover, :focus-visible) {
+    color: var(--gold-pale);
+    background: var(--night-3);
+  }
+  .phero__leaf:focus-visible { outline: 2px solid var(--gold-pale); outline-offset: -5px; }
+  @media (min-width: 761px) and (max-height: 780px) {
+    .phero--spread { min-height: 132px; padding: 12px 0 20px; }
+    .phero--spread .phero__title { font-size: 2rem; }
+    .phero--spread .phero__desc { margin-top: 6px; }
+  }
+  @media (max-width: 760px) {
+    .phero--spread {
+      min-height: 175px;
+      padding: 17px 0;
+    }
+    .phero--spread .phero__bg-img,
+    .phero--spread .phero__bg-shadow {
+      width: calc(100% + 28px);
+      mask-image: none;
+    }
+    .phero--spread .phero__scrim {
+      background:
+        linear-gradient(180deg, var(--spread-fade), #0006 42%, transparent 61%, #0009 80%, var(--night) 100%),
+        linear-gradient(90deg, #000a, transparent 92%);
+    }
+    .phero--spread .phero__plaque {
+      width: 100%;
+      grid-template-columns: 1fr;
+      min-height: 140px;
+      grid-template-rows: auto 1fr auto;
+    }
+    .phero--spread .phero__title { font-size: 1.8rem; }
+    .phero--spread .phero__latin { font-size: .98rem; margin-top: 3px; }
+    .phero--spread .phero__rule { width: 16px; }
+    .phero--spread .phero__desc {
+      font-size: .8125rem;
+      letter-spacing: normal;
+      line-height: 1.55;
+      margin-top: 12px;
+    }
+    .phero__leaf { top: 10px; font-size: .875rem; padding-inline: 10px; gap: 6px; }
+  }
+  @media (max-width: 640px) {
+    .phero__frieze { --frieze-h: 6px; }
+  }
+</style>

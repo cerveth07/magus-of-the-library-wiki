@@ -1,0 +1,697 @@
+---
+import CharacterTile from './CharacterTile.astro';
+import {
+  countBranch,
+  splitNodes,
+  type CharacterBand,
+  type CharacterGroupData,
+  type DirectoryBranch,
+} from '../../lib/character-directory';
+
+interface Props {
+  bands: CharacterBand[];
+}
+
+const { bands } = Astro.props;
+
+function roomLayout(name: string, baseCount: number): { span: number; cols: number } {
+  // 显式配对优先于人数阈值，避免剧透后新增分室成员导致「总代表+司书室」「涉外室+儿童室」拆行留白
+  if (name === '司书室' || name === '涉外室') return { span: 4, cols: 2 };
+  if (name === '修复室' || name === '设施室') return { span: 3, cols: 2 };
+  if (baseCount >= 8) return { span: 6, cols: 4 };
+  return { span: 2, cols: 1 };
+}
+
+function splitCapital(group: CharacterGroupData) {
+  const centralLib = group.branches.find((b) => b.name === '中央图书馆');
+  const otherBranches = group.branches.filter((b) => b.name !== '中央图书馆');
+  return { centralLib, otherBranches, direct: group.direct };
+}
+
+interface FlattenedRoom {
+  key: string;
+  title: string;
+  eyebrow?: string;
+  people: ReturnType<typeof splitNodes>['direct'];
+  span: number;
+  cols: number;
+  featured?: boolean;
+  leadership?: boolean;
+}
+
+function flattenLibraryRooms(centralLib: DirectoryBranch): {
+  rooms: FlattenedRoom[];
+  direct: ReturnType<typeof splitNodes>['direct'];
+} {
+  const { direct, branches } = splitNodes(centralLib.children);
+  const rooms: FlattenedRoom[] = [];
+  const leadership = direct.filter(
+    (person) => person.entry.id === 'komako-kaurike' || person.entry.data.position?.includes('总代表'),
+  );
+  const remainingDirect = direct.filter((person) => !leadership.includes(person));
+
+  if (leadership.length) {
+    rooms.push({
+      key: '总代表',
+      title: '总代表',
+      people: leadership,
+      span: 2,
+      cols: 1,
+      featured: true,
+      leadership: true,
+    });
+  }
+
+  for (const room of branches) {
+    const { direct: roomPeople, branches: subBranches } = splitNodes(room.children);
+    if (roomPeople.length) {
+      const baseCount = roomPeople.filter((person) => person.from === undefined).length;
+      const { span, cols } = roomLayout(room.name, baseCount);
+      rooms.push({
+        key: room.name,
+        title: room.name,
+        people: roomPeople,
+        span,
+        cols,
+      });
+    }
+    for (const sub of subBranches) {
+      const subSplit = splitNodes(sub.children);
+      rooms.push({
+        key: `${room.name}-${sub.name}`,
+        title: sub.name,
+        eyebrow: room.name,
+        people: subSplit.direct,
+        span: 6,
+        cols: 4,
+        featured: true,
+      });
+    }
+  }
+
+  return { rooms, direct: remainingDirect };
+}
+---
+
+<div class="char-dir" id="character-directory" data-roster-view="roster">
+  {bands.map((band) => {
+    const bandAnchor = band.layout === 'capital' && band.groups[0] ? band.groups[0].name : band.id;
+    return (
+      <section class="char-band" id={bandAnchor} data-filter-band={bandAnchor}>
+        <div class="char-band__head">
+          <h2 class="char-band__title">
+            <span class="char-band__ribbon">{band.title}</span>
+            <span class="char-band__latin latin">{band.latin}</span>
+            <span class="char-band__count tnum" data-filter-band-count>{band.total}</span>
+          </h2>
+        </div>
+
+        {/* ── 1. 阿法察克（中央图书馆十二室网格 + 城中人物）── */}
+        {band.layout === 'capital' && band.groups.map((group) => {
+          const { centralLib, otherBranches, direct } = splitCapital(group);
+          const lib = centralLib ? flattenLibraryRooms(centralLib) : undefined;
+          return (
+            <div class="cap-wrap" data-filter-group>
+              {centralLib && lib && (
+                <div class="lib-plate" data-filter-branch="中央图书馆">
+                  <header class="lib-plate__head">
+                    <div class="lib-plate__title-wrap">
+                      <span class="lib-plate__diamond" aria-hidden="true"></span>
+                      <h3 class="lib-plate__title">中央图书馆</h3>
+                      <span class="lib-plate__latin latin">Bibliotheca Centralis</span>
+                    </div>
+                    <span class="lib-plate__count tnum" data-filter-branch-count>{countBranch(centralLib)}</span>
+                  </header>
+
+                  <div class="lib-grid">
+                    {lib.rooms.map((room) => (
+                      <div
+                        class:list={[
+                          'ledger-card',
+                          `span-${room.span}`,
+                          { 'ledger-card--featured': room.featured, 'ledger-card--leadership': room.leadership },
+                        ]}
+                        data-filter-branch={room.key}
+                      >
+                        <header class="ledger-card__head">
+                          <div class="ledger-card__heading">
+                            {room.eyebrow && <span class="ledger-card__eyebrow">{room.eyebrow}</span>}
+                            <h4 class="ledger-card__title">{room.title}</h4>
+                          </div>
+                          <span class="ledger-card__count tnum" data-filter-branch-count>{room.people.filter((p) => p.from === undefined).length}</span>
+                        </header>
+                        <ul class:list={['char-grid', `char-grid--c${room.cols}`]}>
+                          {room.people.map((person) => (
+                            <CharacterTile person={person} contextName={room.title} />
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+
+                  {lib.direct.length > 0 && (
+                    <div class="lib-plate__foot" data-filter-branch="中央图书馆-直属">
+                      <h4 class="lib-plate__foot-title">馆内其余人物</h4>
+                      <ul class="char-grid char-grid--c3">
+                        {lib.direct.map((person) => (
+                          <CharacterTile person={person} contextName="中央图书馆" />
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {(otherBranches.length > 0 || direct.length > 0) && (
+                <div class="cap-rest">
+                  {otherBranches.map((branch) => {
+                    const bSplit = splitNodes(branch.children);
+                    return (
+                      <div class="ledger-card span-2" data-filter-branch={branch.name}>
+                        <header class="ledger-card__head">
+                          <h3 class="ledger-card__title">{branch.name}</h3>
+                          <span class="ledger-card__count tnum" data-filter-branch-count>{bSplit.direct.length}</span>
+                        </header>
+                        <ul class="char-grid char-grid--c1">
+                          {bSplit.direct.map((person) => (
+                            <CharacterTile person={person} contextName={branch.name} />
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                  {direct.length > 0 && (
+                    <div class="ledger-card span-4" data-filter-branch="阿法察克-其余">
+                      <header class="ledger-card__head">
+                        <h3 class="ledger-card__title">都城其余人物</h3>
+                        <span class="ledger-card__count tnum" data-filter-branch-count>{direct.length}</span>
+                      </header>
+                      <ul class="char-grid char-grid--c2">
+                        {direct.map((person) => (
+                          <CharacterTile person={person} contextName="阿法察克" />
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {/* ── 2. 六大自治区（3 列平衡网格）── */}
+        {band.layout === 'regions' && (
+          <div class="band-grid band-grid--regions">
+            {band.groups.map((group) => (
+              <article class="ledger-card ledger-card--group" id={group.name} data-filter-group>
+                <header class="ledger-card__head">
+                  <h3 class="ledger-card__title">{group.name}</h3>
+                  <span class="ledger-card__count tnum" data-filter-count>{group.total}</span>
+                </header>
+                {group.direct.length > 0 && (
+                  <ul class="char-grid char-grid--c1">
+                    {group.direct.map((person) => (
+                      <CharacterTile person={person} contextName={group.name} />
+                    ))}
+                  </ul>
+                )}
+                {group.branches.map((branch) => {
+                  const bSplit = splitNodes(branch.children);
+                  return (
+                    <div class="sub-block" data-filter-branch={`${group.name}-${branch.name}`}>
+                      <h4 class="sub-block__title">{branch.name}</h4>
+                      <ul class="char-grid char-grid--c1">
+                        {bSplit.direct.map((person) => (
+                          <CharacterTile person={person} contextName={branch.name} />
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
+              </article>
+            ))}
+          </div>
+        )}
+
+        {/* ── 3. 村镇与各地城邑（阿蒙村宽版 + 其余城邑 3 列并排）── */}
+        {band.layout === 'towns' && (
+          <div class="towns-stack">
+            {band.groups.filter((g) => g.total >= 4).map((group) => (
+              <article class="ledger-card ledger-card--group ledger-card--wide" id={group.name} data-filter-group>
+                <header class="ledger-card__head">
+                  <h3 class="ledger-card__title">{group.name}</h3>
+                  <span class="ledger-card__count tnum" data-filter-count>{group.total}</span>
+                </header>
+                <div class="village-grid">
+                  {group.branches.map((branch) => {
+                    const bSplit = splitNodes(branch.children);
+                    return (
+                      <div class="village-col" data-filter-branch={`${group.name}-${branch.name}`}>
+                        <h4 class="sub-block__title">{branch.name}</h4>
+                        <ul class="char-grid char-grid--c1">
+                          {bSplit.direct.map((person) => (
+                            <CharacterTile person={person} contextName={branch.name} />
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                  {group.direct.length > 0 && (
+                    <div class="village-col" data-filter-branch={`${group.name}-居民`}>
+                      <h4 class="sub-block__title">村中居民</h4>
+                      <ul class="char-grid char-grid--c1">
+                        {group.direct.map((person) => (
+                          <CharacterTile person={person} contextName={group.name} />
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </article>
+            ))}
+
+            {band.groups.some((g) => g.total < 4) && (
+              <div class="band-grid band-grid--regions">
+                {band.groups.filter((g) => g.total < 4).map((group) => (
+                  <article class="ledger-card ledger-card--group" id={group.name} data-filter-group>
+                    <header class="ledger-card__head">
+                      <h3 class="ledger-card__title">{group.name}</h3>
+                      <span class="ledger-card__count tnum" data-filter-count>{group.total}</span>
+                    </header>
+                    {group.branches.map((branch) => {
+                      const bSplit = splitNodes(branch.children);
+                      return (
+                        <div class="sub-block" data-filter-branch={`${group.name}-${branch.name}`}>
+                          <h4 class="sub-block__title">{branch.name}</h4>
+                          <ul class="char-grid char-grid--c1">
+                            {bSplit.direct.map((person) => (
+                              <CharacterTile person={person} contextName={branch.name} />
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })}
+                    {group.direct.length > 0 && (
+                      <div class:list={[{ 'sub-block': group.branches.length > 0 }]} data-filter-branch={group.branches.length > 0 ? `${group.name}-其余` : undefined}>
+                        {group.branches.length > 0 && <h4 class="sub-block__title">城中其余人物</h4>}
+                        <ul class="char-grid char-grid--c1">
+                          {group.direct.map((person) => (
+                            <CharacterTile person={person} contextName={group.name} />
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── 4. 诸势力、传说与其他（上方 4 列势力/传说 + 下方其他人物宽卡）── */}
+        {band.layout === 'factions' && (
+          <div class="towns-stack">
+            <div class="band-grid band-grid--factions">
+              {band.groups.filter((g) => g.name !== '其他人物').map((group) => (
+                <article class="ledger-card ledger-card--group" id={group.name} data-filter-group>
+                  <header class="ledger-card__head">
+                    <h3 class="ledger-card__title">{group.name}</h3>
+                    <span class="ledger-card__count tnum" data-filter-count>{group.total}</span>
+                  </header>
+                  <ul class="char-grid char-grid--c1">
+                    {group.direct.map((person) => (
+                      <CharacterTile person={person} contextName={group.name} />
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
+
+            {band.groups.filter((g) => g.name === '其他人物').map((group) => (
+              <article class="ledger-card ledger-card--group ledger-card--wide" id={group.name} data-filter-group>
+                <header class="ledger-card__head">
+                  <h3 class="ledger-card__title">{group.name}</h3>
+                  <span class="ledger-card__count tnum" data-filter-count>{group.total}</span>
+                </header>
+                <ul class="char-grid char-grid--c3">
+                  {group.direct.map((person) => (
+                    <CharacterTile person={person} contextName={group.name} />
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    );
+  })}
+</div>
+
+<style>
+  .char-dir {
+    display: flex;
+    flex-direction: column;
+    gap: 44px;
+    margin-top: 28px;
+  }
+
+  /* ── 分卷大区标题（与站内书架燕尾旗视觉统一）── */
+  .char-band__head {
+    margin-bottom: 18px;
+  }
+  .char-band__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin: 0;
+  }
+  .char-band__title::after {
+    content: '';
+    flex: 1 1 80px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--gold), transparent);
+  }
+  .char-band__ribbon {
+    padding: 4px 24px;
+    background: var(--night);
+    color: #f6ecd4;
+    font-size: 1.02rem;
+    font-weight: 900;
+    letter-spacing: 0.2em;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%, 10px 50%);
+  }
+  .char-band__latin {
+    font-style: italic;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--gold-ink);
+    letter-spacing: 0.08em;
+  }
+  .char-band__count {
+    font-family: var(--font-latin);
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--gold-ink);
+  }
+
+  /* ── 阿法察克 · 中央图书馆建筑式名录板 ── */
+  .cap-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .lib-plate__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--rule-strong);
+    position: relative;
+  }
+  .lib-plate__head::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: min(120px, 35%);
+    height: 2px;
+    background: var(--gold);
+  }
+  .lib-plate__title-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 12px;
+  }
+  .lib-plate__diamond {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: var(--gold);
+    transform: rotate(45deg);
+    align-self: center;
+  }
+  .lib-plate__title {
+    font-size: 1.24rem;
+    letter-spacing: 0.14em;
+    color: var(--ink);
+  }
+  .lib-plate__latin {
+    font-style: italic;
+    font-size: 0.96rem;
+    color: var(--gold-ink);
+    letter-spacing: 0.06em;
+  }
+  .lib-plate__count {
+    font-family: var(--font-latin);
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--gold-ink);
+  }
+
+  .lib-grid,
+  .cap-rest {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 22px clamp(18px, 2.4vw, 32px);
+  }
+  .span-2 { grid-column: span 2; }
+  .span-3 { grid-column: span 3; }
+  .span-4 { grid-column: span 4; }
+  .span-6 { grid-column: 1 / -1; }
+
+  .lib-plate__foot {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--rule-strong);
+  }
+  .lib-plate__foot-title {
+    font-family: var(--font-sans);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--gold-ink);
+    margin: 0 0 8px;
+  }
+
+  .ledger-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    container-type: inline-size;
+  }
+  .ledger-card--featured {
+    background: linear-gradient(var(--card), transparent);
+    padding-inline: 16px;
+  }
+  .ledger-card--featured:not(.ledger-card--leadership) {
+    padding-top: 14px;
+  }
+  @media (min-width: 861px) {
+    .char-dir[data-roster-view='roster'] .ledger-card--leadership .char-grid {
+      flex: 1;
+      align-content: center;
+    }
+    .char-dir[data-roster-view='roster'] .ledger-card--leadership :global(.ecard--roster) {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      padding: 12px 10px;
+    }
+    .char-dir[data-roster-view='roster'] .ledger-card--leadership :global(.ecard--roster .ecard__fig) {
+      width: 96px;
+    }
+    .char-dir[data-roster-view='roster'] .ledger-card--leadership :global(.ecard--roster .catalog-title) {
+      font-size: 1.04rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+    }
+    .char-dir[data-roster-view='roster'] .ledger-card--leadership :global(.ecard--roster .catalog-original) {
+      display: block;
+      margin-top: 2px;
+    }
+    .char-dir[data-roster-view='roster'] .ledger-card--leadership :global(.ecard--roster .catalog-summary) {
+      display: -webkit-box;
+      margin-top: 6px;
+      -webkit-line-clamp: 3;
+      text-align: center;
+      text-wrap: balance;
+      font-size: 0.84rem;
+    }
+  }
+  .ledger-card__head {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .ledger-card__head::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--rule);
+  }
+  .ledger-card__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+    min-width: 0;
+  }
+  .ledger-card__eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    color: var(--gold-ink);
+  }
+  .ledger-card__eyebrow::after {
+    content: '·';
+    margin-left: 8px;
+    opacity: 0.6;
+  }
+  .ledger-card__title {
+    font-size: 1.1rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    margin: 0;
+  }
+  .ledger-card__count {
+    order: 1;
+    font-family: var(--font-latin);
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: var(--gold-ink);
+    flex: none;
+  }
+
+  /* ── 分栏网格 ── */
+  .band-grid {
+    display: grid;
+    gap: 24px;
+  }
+  .band-grid--regions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .band-grid--factions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .towns-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .village-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px 16px;
+  }
+  .village-col {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  /* ── 卡内子地点小标 ── */
+  .sub-block {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--rule);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sub-block__title {
+    font-family: var(--font-sans);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--gold-ink);
+    margin: 0 0 2px;
+  }
+
+  /* ── 人物项多列网格 ── */
+  .char-grid {
+    display: grid;
+    gap: 4px 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .char-grid--c1 { grid-template-columns: minmax(0, 1fr); }
+  .char-grid--c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .char-grid--c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .char-grid--c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  /* ── 详卡视图（点击顶部“详卡”切换）── */
+  .char-dir[data-roster-view='cards'] .lib-grid,
+  .char-dir[data-roster-view='cards'] .cap-rest,
+  .char-dir[data-roster-view='cards'] .band-grid--regions,
+  .char-dir[data-roster-view='cards'] .band-grid--factions,
+  .char-dir[data-roster-view='cards'] .village-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .char-dir[data-roster-view='cards'] .span-2,
+  .char-dir[data-roster-view='cards'] .span-3,
+  .char-dir[data-roster-view='cards'] .span-4,
+  .char-dir[data-roster-view='cards'] .span-6 {
+    grid-column: 1 / -1;
+  }
+  .char-dir[data-roster-view='cards'] .char-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 12px;
+  }
+
+  /* ── 响应式断点（1024px / 680px / 390px）── */
+  @media (max-width: 1100px) {
+    .char-grid--c4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .band-grid--factions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .village-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 860px) {
+    .lib-grid,
+    .cap-rest {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .span-2,
+    .span-3,
+    .span-4 {
+      grid-column: span 1;
+    }
+    .span-6 {
+      grid-column: 1 / -1;
+    }
+    .band-grid--regions {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .char-grid--c2,
+    .char-grid--c3,
+    .char-grid--c4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container (max-width: 435px) {
+    .char-grid--c2, .char-grid--c3, .char-grid--c4 { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .char-dir { gap: 32px; }
+    .lib-plate__latin { display: none; }
+    .lib-grid .ledger-card--featured { padding: 0; background: none; }
+    .ledger-card { gap: 6px; }
+    .lib-grid,
+    .cap-rest,
+    .band-grid--regions,
+    .band-grid--factions,
+    .village-grid,
+    .char-grid--c2,
+    .char-grid--c3,
+    .char-grid--c4 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

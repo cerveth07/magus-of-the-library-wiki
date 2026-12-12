@@ -1,0 +1,20 @@
+# 首页“卡夫那手记”
+- id: lakota-colors
+  text: 拉科塔族人的姓氏常用颜色词。
+  entry: 拉科塔族
+- id: kokopa-greeting
+  text: 可可帕族以大拇指相对的方式互致问候。
+  entry: 可可帕族
+  chapter: 8
+- id: hobi-medicine
+  text: 大陆上几乎所有医学用语都源自霍比语。
+  entry: 霍比族
+- id: muto-debate
+  text: 休伦族政府认为穆特石碑上没有类似文字的记载，中央图书馆拟将它按文献管理。
+  entry: 穆特石碑
+- id: valley-name
+  text: 休西·密特鲁山谷得名于一位腿部中箭、仍在一日之内越谷报信的传令兵。
+  entry: 休西·密特鲁山谷
+- id: archive-for-many-peoples
+  text: 据《大魔法师的传说》，战后一位魔法师建造公馆，以保护文献并保存各民族的记忆。
+  chapter: 4

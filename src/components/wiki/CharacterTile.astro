@@ -1,0 +1,34 @@
+---
+import EntryCard from './EntryCard.astro';
+import { entrySearchText } from '../../lib/wiki';
+import { roleNotesFor, type DirectoryPerson } from '../../lib/character-directory';
+
+interface Props {
+  person: DirectoryPerson;
+  contextName?: string;
+}
+
+const { person, contextName } = Astro.props;
+const { entry, from, until } = person;
+const isLead = entry.id === 'shio-fumis';
+---
+
+<li
+  class="char-tile"
+  data-filter-item
+  data-entry-id={entry.id}
+  data-catalog-from={from}
+  data-catalog-until={until}
+  data-text={entrySearchText(entry)}
+  data-pagefind-ignore={from !== undefined ? 'all' : undefined}
+  hidden={from !== undefined}
+>
+  <EntryCard entry={entry} roles={roleNotesFor(person, contextName)} lead={isLead} roster />
+</li>
+
+<style>
+  .char-tile {
+    margin: 0;
+    min-width: 0;
+  }
+</style>

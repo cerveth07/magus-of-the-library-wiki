@@ -1,0 +1,299 @@
+---
+/** 编纂指南：给人类编者与 AI 编者（GPT dot）的快速上手说明 + 实时缺卷红链榜。 */
+import Toc from '../components/wiki/Toc.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/layout/PageHero.astro';
+import { feedbackUrl } from '../lib/feedback';
+import { SITE } from '../config/site.mjs';
+import { SECTIONS } from '../config/sections.mjs';
+import { getWantedEntries } from '../lib/wiki';
+
+const sections = {
+  principles: '编纂原则',
+  files: '条目在哪里',
+  syntax: '正文写法速查',
+  status: '编纂状态',
+  data: '年表、舆图、人物关系与出版志',
+  check: '提交前检查',
+};
+const headings = Object.entries(sections).map(([slug, text]) => ({ depth: 2, slug, text }));
+const wanted = await getWantedEntries();
+const sourceTypes = {
+  characters: '人物', places: '地点', peoples: '民族', organizations: '机构', magic: '魔术',
+  books: '书目', history: '史事', creatures: '生灵', artifacts: '器物', glossary: '概念与用语',
+};
+---
+
+<BaseLayout title="编纂指南" description="如何为《图书馆的大魔法师》中文百科撰写与校勘条目。" kind="page">
+  <PageHero title="编纂指南" latin="Ars Bibliothecaria" description="成为本馆的卡夫那：撰写、校勘、典藏。每一条记述皆求可溯回原作出处。" tint="#5e1a1f" art="/images/sec-books.webp" compact />
+
+  <div class="container guide">
+    <section class="guide-paths" aria-label="选择参与方式">
+      <div><h2>不会代码</h2><p>只需片刻，即可指出哪一页有错漏；如能一并附上话数、版本或出处链接更佳。</p>
+        <a class="btn btn--solid" href={feedbackUrl()}>提交勘误 / 反馈</a></div>
+      <div><h2>熟悉 Markdown</h2><p>修改对应条目或文章，说明改动与出处，然后发起 Pull Request。</p>
+        <a class="btn" href={`${SITE.repo.url}/compare?expand=1`}>直接提 PR</a></div>
+    </section>
+    <aside class="missing" hidden data-missing>
+      <p class="missing__title">「<span data-missing-name></span>」尚未入藏</p>
+      <p>选择条目模板与目录分组，再填写拼音或罗马字文件名（如 <code>ahsin-faith</code>），点击后将在 GitHub 以标准模板创建草稿。</p>
+      <form class="missing__form" data-missing-form>
+        <select name="section" aria-label="条目模板" required>
+          <option value="" disabled selected>选择条目模板</option>
+          {Object.entries(sourceTypes).map(([key, name]) => <option value={key}>{name}</option>)}
+        </select>
+        <select name="group" aria-label="目录分组" required>
+          <option value="" disabled selected>选择目录分组</option>
+          {SECTIONS.map((s) => (
+            <optgroup label={s.name}>
+              {s.groups.map((group) => <option value={group}>{group}</option>)}
+            </optgroup>
+          ))}
+        </select>
+        <input name="slug" placeholder="文件名（小写字母、数字或连字符，如 ahsin-faith）" required pattern="[a-z0-9\-]+" aria-label="文件名" />
+        <button class="btn btn--solid" type="submit">在 GitHub 创建草稿</button>
+      </form>
+    </aside>
+
+    {
+      wanted.length > 0 && (
+        <section class="wanted-board frame-double" aria-labelledby="h-wanted">
+          <div class="wanted-board__head">
+            <h2 id="h-wanted">待补缺卷（全站红链清单）</h2>
+            <span class="tnum">共 {wanted.length} 处</span>
+          </div>
+          <p class="wanted-board__desc">以下名称已被现有条目引用但尚未建档。点击任意缺卷名，即可唤起上方表单快速新建：</p>
+          <ul class="wanted-board__grid">
+            {wanted.map((w) => (
+              <li>
+                <button type="button" class="wanted-chip" data-pick-missing={w.name}>
+                  <span class="wanted-chip__name">{w.name}</span>
+                  <span class="wanted-chip__cnt tnum">{w.count} 处引用</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <div class="guide__reading">
+      <aside class="guide__toc"><Toc headings={headings} /></aside>
+      <div class="prose guide__body">
+        <h2 id="principles">{sections.principles}</h2>
+        <ol>
+          <li><strong>有出处</strong>：每一条事实都应能指向原作的话数（必要时附单行本页码）。拿不准的内容用 <code>:::verify</code> 标出，不要猜。</li>
+          <li><strong>防剧透</strong>：关键结果、隐藏身份、关系揭晓和谜底用 <code>:::spoiler{'{'}ch=话数{'}'}</code> 包住涉及揭晓的句段，话数以原作首次明确揭晓为准。基础设定、规则和日常直接写，摘要保持中性。</li>
+          <li><strong>重转述</strong>：用自己的话介绍，引用原作台词须简短并注明出处；不上传整页漫画或原作 PDF（词条仅限低清局部配图并注明图源）。</li>
+          <li><strong>统一译名</strong>：标题使用本站通用译名，其余译法写入 <code>aliases</code> 或 <code>translations</code>，搜索与链接都能识别。</li>
+        </ol>
+
+        <h2 id="files">{sections.files}</h2>
+        <p>根据条目资料选择 Markdown 模板，再填写 <code>catalogGroup</code>，决定该条目在八志中的位置。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>分志</th><th>目录分组</th></tr></thead>
+            <tbody>
+              {SECTIONS.map((s) => (
+                <tr>
+                  <td>{s.name}</td>
+                  <td>{s.groups.join('、')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>例如，运行 <code>npm run new -- characters shio-fumis 西奥·弗密斯 --group 阿法察克</code>，会生成一份人物条目模板。</p>
+
+        <h2 id="syntax">{sections.syntax}</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>写法</th><th>效果</th></tr></thead>
+            <tbody>
+              <tr><td><code>[[阿法察克]]</code></td><td>链接到条目（标题、别名、日文原名均可）；条目不存在时显示为红链</td></tr>
+              <tr><td><code>[[西奥·弗密斯|西奥]]</code></td><td>自定义链接文字</td></tr>
+              <tr><td><code>:ch[20.5]</code> / <code>:vol[3]</code></td><td>话数 / 卷数引用，链接到出版志</td></tr>
+              <tr><td><code>正文[^1]</code> + <code>[^1]: 见 :ch[3]</code></td><td>脚注（自动汇总到“注释”）</td></tr>
+              <tr><td><code>:spoiler[文字]{'{'}ch=41{'}'}</code></td><td>行内剧透</td></tr>
+              <tr><td><code>:::spoiler{'{'}ch=41{'}'}</code> … <code>:::</code></td><td>剧透块</td></tr>
+              <tr><td><code>:::verify</code> … <code>:::</code></td><td>待核验提示框；行内用 <code>:verify[文字]</code></td></tr>
+              <tr><td><code>:::kafna</code> … <code>:::</code></td><td>卡夫那手记（考据、趣闻）</td></tr>
+              <tr><td><code>:::note</code> … <code>:::</code></td><td>编者按</td></tr>
+              <tr><td><code>:::quote{'{'}by="某人" ch=1{'}'}</code> … <code>:::</code></td><td>原作引文（保持简短）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="status">{sections.status}</h2>
+        <p>
+          frontmatter 中的 <code>status</code> 记录条目的编纂进度。<strong>stub（待考）</strong>仅搭好条目框架，<strong>draft（初稿）</strong>尚待补齐出处，<strong>verified（已校）</strong>则已完成原作核对。改写演示条目时请记得删除 <code>sample: true</code>。
+        </p>
+        <p>复核出处可查阅<a href={`${SITE.repo.url}/blob/${SITE.repo.branch}/docs/source-verification/reading-ledger.md`}>原作校勘记录</a>与<a href={`${SITE.repo.url}/blob/${SITE.repo.branch}/docs/source-verification/volumes.md`}>卷目校勘记录</a>。</p>
+
+        <h2 id="data">{sections.data}</h2>
+        <ul>
+          <li><code>src/data/chronicle.yaml</code>：年表事件；史事志条目填写 <code>year</code> 后亦会自动汇入年表。</li>
+          <li><code>src/data/volumes.yaml</code>：单行本各卷发售信息与各话标题。</li>
+          <li><code>src/data/notes.yaml</code>：首页“卡夫那手记”。</li>
+          <li>地理志填写 <code>map: {'{ x, y }'}</code> 即自动落点于<a href="/atlas/">舆图</a>；人物志填写 <code>relations</code> 后，关联双方的词条会自动生成局部星图。</li>
+          <li><code>src/config/site.mjs</code>：首页精选条目、连载进度、舆图底图等全站设置。</li>
+        </ul>
+
+        <h2 id="check">{sections.check}</h2>
+        <p>运行 <code>npm run lint:content</code> 检查重名、断链与人物关系。运行 <code>npm run build</code> 校验数据并生成全文索引，再用 <code>npm run preview</code> 验证页面和检索。</p>
+        <p>完整规范见仓库中的 <a href={`${SITE.repo.url}/blob/${SITE.repo.branch}/CONTRIBUTING.md`}>CONTRIBUTING.md</a>。</p>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .guide {
+    padding-top: 38px;
+    max-width: 920px;
+  }
+  .guide-paths { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--rule-strong); background: var(--card); margin-bottom: 24px; }
+  .guide-paths > div { padding: clamp(16px,3vw,26px); }
+  .guide-paths > div + div { border-inline-start: 1px solid var(--rule); }
+  .guide-paths h2 { font-size: 1.22rem; } .guide-paths p { color: var(--ink-2); font-size: var(--fs-sm); margin: 8px 0 14px; }
+  @media(max-width:620px){ .guide-paths { grid-template-columns: 1fr; } .guide-paths > div + div { border-inline-start: 0; border-top: 1px solid var(--rule); } }
+  .guide__toc { display: none; }
+  @media (min-width: 1040px) {
+    .guide { max-width: 1160px; }
+    .guide__reading { display: grid; grid-template-columns: 175px minmax(0, 1fr); gap: 42px; align-items: start; }
+    .guide__toc { display: block; position: sticky; top: calc(var(--header-h) + 28px); margin-top: 38px; }
+  }
+  .guide__body {
+    font-size: var(--fs-base);
+    text-align: left;
+    margin-top: 38px;
+  }
+  .guide__body h2:first-child { margin-top: 0; }
+  .missing {
+    margin-bottom: 28px;
+    padding: 20px 24px;
+    border: 1px dashed var(--seal);
+    background: var(--seal-soft);
+  }
+  .missing__title {
+    font-weight: 900;
+    font-size: 1.2rem;
+    letter-spacing: 0.1em;
+    color: var(--seal);
+    margin-bottom: 6px;
+  }
+  .missing__form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .missing__form select,
+  .missing__form input {
+    font: inherit;
+    font-size: var(--fs-sm);
+    padding: 6px 10px;
+    border: 1px solid var(--rule-strong);
+    background: var(--card);
+    color: var(--ink);
+  }
+  .missing__form input {
+    flex: 1;
+    min-width: 220px;
+  }
+
+  .wanted-board {
+    padding: 22px 24px;
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+  }
+  .wanted-board__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .wanted-board__head h2 {
+    font-size: 1.2rem;
+    letter-spacing: 0.14em;
+  }
+  .wanted-board__head span {
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    color: var(--gold-ink);
+  }
+  .wanted-board__desc {
+    margin-top: 6px;
+    font-size: var(--fs-sm);
+    color: var(--ink-3);
+  }
+  .wanted-board__grid {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .wanted-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 1px dashed color-mix(in srgb, var(--seal) 55%, transparent);
+    background: var(--paper-2);
+    cursor: pointer;
+    transition:
+      border-color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+  .wanted-chip:hover {
+    border-color: var(--seal);
+    background: var(--seal-soft);
+  }
+  .wanted-chip__name {
+    font-weight: 600;
+    font-size: var(--fs-sm);
+    color: var(--seal);
+  }
+  .wanted-chip__cnt {
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    color: var(--ink-3);
+  }
+</style>
+
+<script define:vars={{ repo: SITE.repo.url, branch: SITE.repo.branch }}>
+  const box = document.querySelector('[data-missing]');
+  const nameEl = box?.querySelector('[data-missing-name]');
+  const form = box?.querySelector('[data-missing-form]');
+  let currentName = new URLSearchParams(location.search).get('missing') || '';
+
+  function openMissing(targetName) {
+    if (!targetName || !box || !nameEl) return;
+    currentName = targetName;
+    box.hidden = false;
+    nameEl.textContent = targetName;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    form?.querySelector('input[name="slug"]')?.focus();
+  }
+
+  if (currentName) openMissing(currentName);
+
+  document.querySelectorAll('[data-pick-missing]').forEach((btn) =>
+    btn.addEventListener('click', () => openMissing(btn.getAttribute('data-pick-missing') || '')),
+  );
+
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const sec = f.get('section');
+    const group = f.get('group');
+    const slug = String(f.get('slug')).trim();
+    if (!sec || !group || !currentName.trim()) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const tpl = `---\ntitle: ${JSON.stringify(currentName)}\ncatalogGroup: ${JSON.stringify(group)}\noriginal:\nsummary:\nstatus: stub\nupdated: ${today}\nsources: []\n---\n\n**${currentName}**……\n`;
+    const url = `${repo}/new/${branch}/src/content/${sec}?filename=${encodeURIComponent(slug + '.md')}&value=${encodeURIComponent(tpl)}`;
+    window.open(url, '_blank', 'noopener');
+  });
+</script>

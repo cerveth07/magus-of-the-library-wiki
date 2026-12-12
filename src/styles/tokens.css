@@ -1,0 +1,214 @@
+/* ==========================================================================
+   设计令牌 · Design Tokens
+   视觉世界：阿法察克中央图书馆 · 丝路穹顶与彩绘典籍
+   色彩取自原作：卡夫那制服的「墨黑 · 象牙白 · 古金缘」，
+   阿法察克穹顶的「孔雀青釉」，手抄本的「青金石蓝」，朱砂馆藏印与旧宣纸暖调。
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* 纸张（昼读 · 阅览室宣纸与羊皮纸） */
+  --paper: #f6f0e3;
+  --paper-2: #efe6d4;
+  --paper-3: #e4d7be;
+  --paper-sunk: #e9dec8;
+  --card: #fcf8ef;
+
+  /* 墨色（铁胆墨与古籍铅灰，确保 ≥ 4.5:1 对比度） */
+  --ink: #1a1611;
+  --ink-2: #443b2f;
+  --ink-3: #635644;
+  --ink-4: #695b48;
+
+  /* 细线与框 */
+  --rule: #d7c8aa;
+  --rule-strong: #b9a47c;
+  --frame-edge: color-mix(in srgb, var(--gold) 45%, var(--rule-strong));
+
+  /* 古金（烫金装饰与高对比可读金） */
+  --gold: #a57c2b;           /* 框线与纹样 */
+  --gold-ink: #765512;       /* 浅底上的可读金字（contrast ≥ 5.8:1） */
+  --gold-bright: #dfc073;    /* 深底上的烫金 */
+  --gold-pale: #ecdba9;      /* 极淡金晕 */
+  --gold-grad: linear-gradient(180deg, #f3e0a8 0%, #d4ab54 48%, #a67a29 85%, #d9b565 100%);
+
+  /* 宝石强调色（穹顶孔雀青、朱砂印、手抄青金） */
+  --accent: #135b64;         /* 孔雀青：正文链接与交互 */
+  --accent-hover: #0b4148;
+  --accent-soft: rgba(19, 91, 100, 0.1);
+  --seal: #a63228;           /* 朱砂印：已校印章、剧透警示、红链 */
+  --seal-soft: rgba(166, 50, 40, 0.09);
+  --lapis: #233c7c;          /* 青金石：初稿印章与手抄蓝 */
+  --lapis-soft: rgba(35, 60, 124, 0.1);
+  --missing: #a63228;        /* 红链 */
+
+  /* 夜幕（卡夫那黑袍底色：页眉、舞台、星图、页脚） */
+  --night: #12100d;
+  --night-2: #1b1713;
+  --night-3: #28221b;
+  --night-ink: #f2e8d4;
+  --night-ink-2: #bfb196;
+  --night-rule: #3c3327;
+
+  /* 灵力八属性（取自奈泽法帕雷哈圆盘） */
+  --sp-light: #c7a23a;
+  --sp-earth: #8b5b2a;
+  --sp-water: #27689e;
+  --sp-thunder: #67479d;
+  --sp-tree: #35763c;
+  --sp-fire: #b8422a;
+  --sp-cosmos: #232c5f;
+  --sp-metal: #727780;
+  --sp-unknown: #6c6459;
+
+  /* 字体 */
+  --font-serif: 'Noto Serif SC Variable', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  --font-latin: 'Cormorant Garamond', 'Garamond', 'Times New Roman', serif;
+  --font-sans: system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    'Noto Sans SC', sans-serif;
+  --font-ja: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif SC Variable', serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
+
+  /* 字号阶 */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 1.0625rem;
+  --fs-md: 1.15rem;
+  --fs-lg: 1.38rem;
+  --fs-xl: 1.75rem;
+  --fs-2xl: clamp(1.95rem, 1.35rem + 2.1vw, 2.8rem);
+  --fs-hero: clamp(2.35rem, 1.2rem + 4.8vw, 4.6rem);
+
+  /* 间距 */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --sp-7: 3rem;
+  --sp-8: 4.5rem;
+  --sp-9: 6rem;
+
+  --gutter: clamp(16px, 4vw, 40px);
+  --maxw: 1340px;
+  --measure: 42em;
+  --header-h: 64px;
+  --header-frieze-h: 9px;
+
+  --radius: 3px;
+  --radius-lg: 6px;
+
+  /* ── 动效语言 ───────────────────────────────────────── */
+  --m: 1;
+  --dur-press: 90ms;
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 380ms;
+  --dur-exit: 150ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease: var(--ease-out);
+  --ease-spring: linear(0, 0.039, 0.134, 0.258, 0.393, 0.524, 0.644, 0.748, 0.833, 0.901, 0.952, 0.989, 1.013, 1.028, 1.036, 1.038, 1.037, 1.034, 1.029, 1.024, 1.019, 1.014, 1.01, 1.007, 1.004, 1.002, 1);
+  --rise: calc(8px * var(--m));
+
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.65) inset, 0 2px 6px rgba(48, 34, 12, 0.06),
+    0 12px 28px -16px rgba(48, 34, 12, 0.22);
+  --shadow-pop: 0 20px 52px -18px rgba(18, 12, 4, 0.52), 0 4px 12px rgba(18, 12, 4, 0.14);
+  --shadow-sheet: 0 1px 3px rgba(48, 34, 12, 0.09);
+  --shadow-sheet-raised: 0 3px 9px -3px light-dark(rgba(97, 64, 23, 0.29), rgba(0, 0, 0, 0.64));
+  --illumination-gold: light-dark(var(--gold), #c9a86a);
+  --arch-mat: light-dark(#f6efe0, #dfd3bc);
+  --arch-img-filter: brightness(1);
+}
+
+/* —— 夜读（烛火书库 · 深色主题）—— */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --paper: #14110e;
+    --paper-2: #1e1914;
+    --paper-3: #2c241c;
+    --paper-sunk: #0d0b09;
+    --card: #231e18;
+    --ink: #efe6d5;
+    --ink-2: #c9bca4;
+    --ink-3: #b0a38c;
+    --ink-4: #a29681;
+    --rule: #3c342b;
+    --rule-strong: #574b3d;
+    --gold: #b9985c;
+    --gold-ink: #dec086;
+    --gold-pale: #4b3d22;
+    --accent: #74c4c0;
+    --accent-hover: #a0dcd8;
+    --accent-soft: rgba(116, 196, 192, 0.12);
+    --seal: #e26d5f;
+    --seal-soft: rgba(226, 109, 95, 0.14);
+    --lapis: #91a8ee;
+    --lapis-soft: rgba(145, 168, 238, 0.13);
+    --missing: #e97b6d;
+    --night: #0b0907;
+    --night-2: #14110d;
+    --night-3: #211c16;
+    --shadow-card: 0 1px 0 rgba(255, 245, 220, 0.04) inset, 0 12px 32px -14px rgba(0, 0, 0, 0.82);
+    --shadow-pop: 0 26px 64px -20px rgba(0, 0, 0, 0.92);
+    --shadow-sheet: 0 1px 4px rgba(0, 0, 0, 0.3);
+    --arch-img-filter: brightness(0.86) contrast(1.06) sepia(0.22);
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #14110e;
+  --paper-2: #1e1914;
+  --paper-3: #2c241c;
+  --paper-sunk: #0d0b09;
+  --card: #231e18;
+  --ink: #efe6d5;
+  --ink-2: #c9bca4;
+  --ink-3: #b0a38c;
+  --ink-4: #a29681;
+  --rule: #3c342b;
+  --rule-strong: #574b3d;
+  --gold: #b9985c;
+  --gold-ink: #dec086;
+  --gold-pale: #4b3d22;
+  --accent: #74c4c0;
+  --accent-hover: #a0dcd8;
+  --accent-soft: rgba(116, 196, 192, 0.12);
+  --seal: #e26d5f;
+  --seal-soft: rgba(226, 109, 95, 0.14);
+  --lapis: #91a8ee;
+  --lapis-soft: rgba(145, 168, 238, 0.13);
+  --missing: #e97b6d;
+  --night: #0b0907;
+  --night-2: #14110d;
+  --night-3: #211c16;
+  --shadow-card: 0 1px 0 rgba(255, 245, 220, 0.04) inset, 0 12px 32px -14px rgba(0, 0, 0, 0.82);
+  --shadow-pop: 0 26px 64px -20px rgba(0, 0, 0, 0.92);
+  --shadow-sheet: 0 1px 4px rgba(0, 0, 0, 0.3);
+  --arch-img-filter: brightness(0.86) contrast(1.06) sepia(0.22);
+}
+
+/* 手抄本矿物颜料。夜读单独校色，书架实体书脊仍沿用各志装帧色。 */
+[data-section='characters'] { --card-gem: light-dark(#6c242b, #8c2b35); }
+[data-section='places'] { --card-gem: light-dark(#164d55, #1b6972); }
+[data-section='culture'] { --card-gem: light-dark(#713c24, #964a28); }
+[data-section='society'] { --card-gem: light-dark(#3a2f24, #4a3d2f); }
+[data-section='history'] { --card-gem: light-dark(#543719, #734c26); }
+[data-section='books'] { --card-gem: light-dark(#204632, #256041); }
+[data-section='magic'] { --card-gem: light-dark(#26345d, #304794); }
+[data-section='creatures'] { --card-gem: light-dark(#48284e, #5f3566); }
+
+/* —— 减弱动态效果 —— */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --m: 0;
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+    --ease-spring: var(--ease-out);
+  }
+}

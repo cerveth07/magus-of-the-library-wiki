@@ -1,0 +1,204 @@
+/* ==========================================================================
+   动效 · Motion
+   只用 tokens.css 中的时长与曲线；只动 transform / opacity（必要时 clip、filter），
+   不动会引起重排的属性。所有位移乘以 --m，系统“减弱动态效果”时自动归零。
+   ========================================================================== */
+
+/* ── 页面切换：跨文档 View Transitions ───────────────────────────
+   旧页快速淡出，新页淡入并轻微上浮；页眉单独成层保持不动；
+   书脊 → 书架题头、目录卡肖像 → 信息栏肖像 做共享元素形变，交代“从哪来、到哪去”。 */
+::view-transition-old(root) {
+  animation: vt-out var(--dur-exit) var(--ease-in) both;
+}
+::view-transition-new(root) {
+  animation: vt-in var(--dur-slow) var(--ease-out) both;
+}
+::view-transition-group(*) {
+  animation-duration: var(--dur-slow);
+  animation-timing-function: var(--ease-move);
+}
+.site-header {
+  view-transition-name: site-header;
+}
+::view-transition-group(site-header) {
+  animation: none;
+}
+::view-transition-old(site-header),
+::view-transition-new(site-header) {
+  animation-duration: var(--dur-fast);
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise));
+  }
+}
+/* 共享元素：由组件写入 --vt 名称 */
+.vt-morph {
+  view-transition-name: var(--vt);
+}
+@media (prefers-reduced-motion: reduce) {
+  .vt-morph {
+    view-transition-name: none;
+  }
+}
+
+/* 昼夜切换：整页交叉淡化，避免数百个元素各自过渡颜色 */
+html[data-vt='theme']::view-transition-old(root),
+html[data-vt='theme']::view-transition-new(root) {
+  animation-duration: var(--dur-slow);
+  animation-timing-function: var(--ease-move);
+}
+html[data-vt='theme']::view-transition-old(root) {
+  animation-name: vt-theme-out;
+}
+html[data-vt='theme']::view-transition-new(root) {
+  animation-name: vt-theme-in;
+}
+html[data-vt='theme']::view-transition-group(site-header) {
+  animation: none;
+}
+@keyframes vt-theme-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-theme-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ── 弹层：典藏菜单、阅读进度、各类浮层 ─────────────────────────
+   进入：淡入 + 自上方轻落（spring）；退出：更快地淡出上收。
+   用过渡而非关键帧，因此动画中途再次点击会从当前状态自然折返。 */
+.pop {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(calc(-6px * var(--m))) scale(calc(1 - 0.015 * var(--m)));
+  transition:
+    opacity var(--dur-exit) var(--ease-in),
+    transform var(--dur-exit) var(--ease-in),
+    visibility 0s linear var(--dur-exit);
+}
+.pop[data-open] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-spring),
+    visibility 0s;
+}
+
+/* ── 展开 / 收起：网格行高过渡，内容不被裁切跳动 ─────────────── */
+.collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--dur-slow) var(--ease-move),
+    opacity var(--dur-base) var(--ease-out),
+    margin var(--dur-slow) var(--ease-move);
+}
+.collapse > * {
+  min-height: 0;
+  overflow: hidden;
+}
+.collapse.is-collapsed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  transition:
+    grid-template-rows var(--dur-slow) var(--ease-move),
+    opacity var(--dur-exit) var(--ease-in),
+    margin var(--dur-slow) var(--ease-move);
+}
+/* 首帧确定状态时不播放过渡 */
+.no-anim,
+.no-anim * {
+  transition: none !important;
+}
+
+/* ── 滚动进入（仅用于叙事性页面：年表、舆图标注） ─────────────── */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(calc(14px * var(--m)));
+}
+.js [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    transform var(--dur-slow) var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 40ms);
+}
+
+/* ── 落点提示：跳转到锚点后，目标短暂亮起再褪去 ───────────────── */
+.is-landing {
+  animation: landing 1.4s var(--ease-out);
+}
+@keyframes landing {
+  0%,
+  25% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 45%, transparent);
+    background-color: color-mix(in srgb, var(--gold-pale) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent;
+    background-color: transparent;
+  }
+}
+
+/* ── 文字替换（swapText 生成的两层） ─────────────────────────── */
+.swap {
+  display: inline-grid;
+  vertical-align: bottom;
+}
+.swap > * {
+  grid-area: 1 / 1;
+}
+
+/* ── 按下反馈：所有可点的块状控件同一手感 ─────────────────────
+   按下 90ms 收缩，松开 160ms 回弹；只用 transform。 */
+.btn,
+button.chip,
+a.chip,
+.press {
+  transition:
+    transform var(--dur-fast) var(--ease-spring),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.btn:active,
+button.chip:active,
+a.chip:active,
+.press:active {
+  transform: translateY(calc(1px * var(--m)));
+  transition-duration: var(--dur-press);
+  transition-timing-function: var(--ease-out);
+}
+
+/* 焦点环随焦点进入轻微收拢，而不是突然出现 */
+:focus-visible {
+  transition: outline-offset var(--dur-fast) var(--ease-out);
+}
+
+/* ── 环境动效：离屏或减弱动态效果时暂停 ─────────────────────── */
+.ambient-off .ambient,
+.ambient-off.ambient {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ambient {
+    animation: none !important;
+  }
+}

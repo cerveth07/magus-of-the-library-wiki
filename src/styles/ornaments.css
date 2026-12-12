@@ -1,0 +1,252 @@
+/* ==========================================================================
+   纹样带与建筑饰框 · Friezes & Cartouches
+   全部以纯几何矢量 / CSS mask 绘制，取意原作目录页的阶梯回纹、三角齿纹、
+   单行本扉页尖拱题签（Ogee Cartouche）与织物菱链。
+   ========================================================================== */
+
+.frieze {
+  --frieze-h: 12px;
+  --frieze-color: var(--gold);
+  display: block;
+  height: var(--frieze-h);
+  background: var(--frieze-color);
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: auto 100%;
+  mask-size: auto 100%;
+}
+
+/* 阶梯回纹（中美洲阶梯回纹 × 丝路织带） */
+.frieze--fret {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='square'%3E%3Cpath d='M0 .7H28M0 13.3H28'/%3E%3Cpath d='M1.5 13.3V10.4H5V7.6H8.5V4.8H18.5V10.4H13.2V7.6'/%3E%3C/g%3E%3Crect x='21' y='7.2' width='3.6' height='3.2' fill='%23000'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 14'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='square'%3E%3Cpath d='M0 .7H28M0 13.3H28'/%3E%3Cpath d='M1.5 13.3V10.4H5V7.6H8.5V4.8H18.5V10.4H13.2V7.6'/%3E%3C/g%3E%3Crect x='21' y='7.2' width='3.6' height='3.2' fill='%23000'/%3E%3C/svg%3E");
+}
+
+/* 原作目录页三角折线排线边带（Wayang TOC Border） */
+.frieze--toc {
+  --frieze-h: 11px;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 12'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.1'%3E%3Cpath d='M0 .8H24M0 11.2H24'/%3E%3Cpath d='M0 11.2 12 1.2 24 11.2M6 11.2 12 6.2 18 11.2'/%3E%3Cpath d='M0 1.2 4 4.5M24 1.2 20 4.5'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 12'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.1'%3E%3Cpath d='M0 .8H24M0 11.2H24'/%3E%3Cpath d='M0 11.2 12 1.2 24 11.2M6 11.2 12 6.2 18 11.2'/%3E%3Cpath d='M0 1.2 4 4.5M24 1.2 20 4.5'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* 齿纹 */
+.frieze--teeth {
+  --frieze-h: 9px;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 9'%3E%3Cpath d='M0 9 6 2.2 12 9Z'/%3E%3Cpath d='M0 .6H12' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 9'%3E%3Cpath d='M0 9 6 2.2 12 9Z'/%3E%3Cpath d='M0 .6H12' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E");
+}
+.frieze--teeth-down {
+  --frieze-h: 9px;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 9'%3E%3Cpath d='M0 0 6 6.8 12 0Z'/%3E%3Cpath d='M0 8.4H12' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 9'%3E%3Cpath d='M0 0 6 6.8 12 0Z'/%3E%3Cpath d='M0 8.4H12' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E");
+}
+
+/* 垛齿（页脚上缘） */
+.frieze--crenel {
+  --frieze-h: 8px;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 8'%3E%3Cpath d='M0 8 7 .5 14 8Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 8'%3E%3Cpath d='M0 8 7 .5 14 8Z'/%3E%3C/svg%3E");
+}
+
+/* 菱链 */
+.frieze--diamond {
+  --frieze-h: 10px;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M0 5H3M17 5H20' stroke='%23000' stroke-width='1'/%3E%3Cpath d='M10 .8 15.6 5 10 9.2 4.4 5Z' fill='none' stroke='%23000' stroke-width='1.1'/%3E%3Ccircle cx='10' cy='5' r='1.4'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M0 5H3M17 5H20' stroke='%23000' stroke-width='1'/%3E%3Cpath d='M10 .8 15.6 5 10 9.2 4.4 5Z' fill='none' stroke='%23000' stroke-width='1.1'/%3E%3Ccircle cx='10' cy='5' r='1.4'/%3E%3C/svg%3E");
+}
+
+/* 双线框：典籍书页内框 */
+.frame-double {
+  position: relative;
+  border: 1px solid var(--gold);
+}
+.frame-double::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
+  pointer-events: none;
+}
+
+/* 四角花饰 */
+.corners {
+  position: relative;
+}
+.corners > .corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  color: var(--gold);
+  pointer-events: none;
+}
+.corners > .corner--tl { top: -1px; left: -1px; }
+.corners > .corner--tr { top: -1px; right: -1px; transform: scaleX(-1); }
+.corners > .corner--bl { bottom: -1px; left: -1px; transform: scaleY(-1); }
+.corners > .corner--br { bottom: -1px; right: -1px; transform: scale(-1, -1); }
+
+/* 拱形裁切（信息栏肖像、卡片插图） */
+.arch-clip {
+  clip-path: url(#arch-clip);
+}
+
+/* 赞吉雷克珍本笺与波斯书函共用的洒金纸。 */
+.paper-card--manuscript,
+.paper-card--letter {
+  --folio-rule: light-dark(
+    color-mix(in srgb, var(--illumination-gold) 48%, transparent),
+    color-mix(in srgb, var(--illumination-gold) 20%, transparent)
+  );
+  --folio-dust: color-mix(in srgb, var(--illumination-gold) 26%, transparent);
+  background-image:
+    radial-gradient(circle at 12% 41%, var(--folio-dust) 0.6px, transparent 1.4px),
+    radial-gradient(circle at 26% 16%, var(--folio-dust) 0.45px, transparent 1.1px),
+    radial-gradient(circle at 23% 84%, var(--folio-dust) 0.7px, transparent 1.45px),
+    radial-gradient(circle at 39% 56%, var(--folio-dust) 0.5px, transparent 1.15px),
+    radial-gradient(circle at 53% 93%, var(--folio-dust) 0.5px, transparent 1.25px),
+    radial-gradient(circle at 62% 14%, var(--folio-dust) 0.7px, transparent 1.45px),
+    radial-gradient(circle at 73% 72%, var(--folio-dust) 0.45px, transparent 1.1px),
+    radial-gradient(circle at 84% 26%, var(--folio-dust) 0.5px, transparent 1.2px),
+    radial-gradient(circle at 90% 83%, var(--folio-dust) 0.65px, transparent 1.4px);
+}
+
+/* 切德韦尔的金、矿彩、金细线与固定节距的四边金链。 */
+.paper-card--manuscript {
+  --cedvel-inset: 4px;
+  --corner-opacity: 0.36;
+}
+.paper-card--bound {
+  --cedvel-inset: 9px;
+  --corner-opacity: 0.66;
+}
+.paper-card--manuscript::before {
+  content: '';
+  position: absolute;
+  inset: var(--cedvel-inset);
+  border: 1px solid color-mix(in srgb, var(--card-gem, var(--rule-strong)) 53%, transparent);
+  box-shadow: 0 0 0 1px var(--folio-rule), inset 0 0 0 1px var(--folio-rule);
+  pointer-events: none;
+}
+.folio-corners {
+  position: absolute;
+  inset: 3px;
+  opacity: var(--corner-opacity);
+  background: var(--illumination-gold);
+  mask: url('./kosebend.svg') center / 100% 100% no-repeat;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.paper-card--bound > .folio-corners {
+  mask-image: url('./kosebend.svg'), url('./zencirek.svg');
+}
+.paper-card--manuscript:is(:hover, :focus-within) > .folio-corners {
+  opacity: min(1, calc(var(--corner-opacity) + 0.17));
+}
+
+/* 波斯书函的八芒 Girih 压纹。将内框留在 ::before，追光仍占用 ::after。 */
+.paper-card--letter {
+  isolation: isolate;
+  --girih-opacity: 0.11;
+}
+.paper-card--letter::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 3px;
+  background: var(--illumination-gold);
+  mask: url('./girih.svg') 0 0 / 42px 42px repeat;
+  opacity: var(--girih-opacity);
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.paper-card--letter > .folio-rule {
+  position: absolute;
+  inset: 3px;
+  border: 1px solid var(--folio-rule);
+  pointer-events: none;
+}
+.paper-card--letter:is(:hover, :focus-visible, :focus-within) {
+  --girih-opacity: 0.20;
+}
+
+/* 六瓣杜拉克与渐隐金丝。 */
+.durak {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 11px;
+  margin-block: 4px 3px;
+  color: var(--illumination-gold);
+  pointer-events: none;
+}
+.durak::before {
+  content: '';
+  flex: none;
+  width: 11px;
+  height: 11px;
+  background: currentColor;
+  mask: url('./durak.svg') center / contain no-repeat;
+}
+.durak::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, currentColor, transparent 76%);
+  opacity: 0.46;
+}
+
+/* 原作人名牌/插画框同款：斜纹三角几何织带 */
+.frieze--weave {
+  --frieze-h: 9px;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cg fill='none' stroke='%23000' stroke-width='0.95'%3E%3Cpath d='M0 .6H20M0 8.4H20'/%3E%3Cpath d='M0 8.4 5 1 10 8.4 15 1 20 8.4'/%3E%3Cpath d='M2.5 8.4 5 4.6 7.5 8.4M12.5 8.4 15 4.6 17.5 8.4'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 9'%3E%3Cg fill='none' stroke='%23000' stroke-width='0.95'%3E%3Cpath d='M0 .6H20M0 8.4H20'/%3E%3Cpath d='M0 8.4 5 1 10 8.4 15 1 20 8.4'/%3E%3Cpath d='M2.5 8.4 5 4.6 7.5 8.4M12.5 8.4 15 4.6 17.5 8.4'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* 实体烫金光标追光层（配合 data-foil-card 使用，像在光下转动精装金箔书封） */
+[data-foil-card] {
+  --mx: 50%;
+  --my: 50%;
+  position: relative;
+}
+[data-foil-card]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    260px circle at var(--mx) var(--my),
+    color-mix(in srgb, var(--gold-bright) 16%, transparent),
+    color-mix(in srgb, var(--gold-bright) 4%, transparent) 42%,
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms var(--ease-out);
+  z-index: 3;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-foil-card]:hover::after {
+    opacity: 1;
+    transition-delay: 120ms;
+  }
+}
+
+/* 原作第 1 卷扉页同款：星点串珠细隔线 */
+.bead-rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--gold);
+  opacity: 0.72;
+}
+.bead-rule::before,
+.bead-rule::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, currentColor);
+}
+.bead-rule::after {
+  background: linear-gradient(270deg, transparent, currentColor);
+}

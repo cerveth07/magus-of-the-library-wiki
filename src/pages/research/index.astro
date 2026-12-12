@@ -1,0 +1,158 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/layout/PageHero.astro';
+import { researchCategories } from '../../config/research';
+import { feedbackUrl } from '../../lib/feedback';
+import { entryUrl } from '../../lib/wiki-index.mjs';
+import { formatDate } from '../../lib/wiki';
+
+const [articles, mysteries] = await Promise.all([
+  getCollection('research', ({ data }) => !data.draft),
+  getCollection('mysteries'),
+]);
+articles.sort((a, b) => b.data.published.valueOf() - a.data.published.valueOf() || a.id.localeCompare(b.id));
+mysteries.sort((a, b) => a.data.order - b.data.order);
+
+const counts = new Map<string, number>([['全部', articles.length]]);
+for (const { data: { category } } of articles) {
+  counts.set(category, (counts.get(category) ?? 0) + 1);
+}
+---
+<BaseLayout title="访谈考据" description="泉光的作者资料，以及有关作品创作、现实原型和版本的文章。" kind="page">
+  <PageHero title="访谈考据" latin="Studia" art="/images/sec-books.webp" compact
+    description="从作者的创作谈、现实中的书籍工艺，到不同版本的阅读笔记。" />
+  <div class="container research">
+    <section class="author paper-card paper-card--manuscript paper-card--interactive" id="author" aria-labelledby="author-title">
+      <span class="folio-corners" aria-hidden="true"></span>
+      <div class="author__heading">
+        <span class="author__label">作者档案</span>
+        <h2 class="catalog-title" id="author-title">泉光</h2>
+        <small class="catalog-original" lang="ja">いずみ みつ</small>
+      </div>
+      <div class="author__bio">
+        <span class="durak" aria-hidden="true"></span>
+        <p>日本漫画家，曾创作《未闻花名》漫画版与《7thGARDEN》。自讲谈社《good! Afternoon》2017 年第 12 号起连载《图书馆的大魔法师》。</p>
+        <nav aria-label="作者官方链接">
+          <a href="https://afternoon.kodansha.co.jp/a/izumimitsu.html" rel="noopener">讲谈社作者主页</a>
+          <a href="https://afternoon.kodansha.co.jp/c/toshodai/" rel="noopener">官方作品页</a>
+          <a href="https://x.com/izumimitsu1102" rel="noopener">X（Twitter）</a>
+          <a href="https://www.twitch.tv/izumimitsu1102" rel="noopener">Twitch</a>
+        </nav>
+      </div>
+    </section>
+    <section class="plot-mysteries" id="plot-mysteries" aria-labelledby="plot-title">
+      <header class="ledger-head">
+        <h2 id="plot-title">剧情疑点</h2>
+        <span class="ledger-head__latin">Quaestiones</span>
+        <a class="ledger-head__note" href="/research/mysteries/">查阅线索 →</a>
+      </header>
+      <p>线索随阅读进度展开，并附对应的漫画出处。</p>
+      <ul>
+        {mysteries.map(({ id, data }) => (
+          <li><a href={`/research/mysteries/#${id}`}>{data.title}</a></li>
+        ))}
+      </ul>
+    </section>
+    <section class="research-catalog" aria-labelledby="research-list">
+      <header class="ledger-head">
+        <h2 id="research-list">文章目录</h2>
+        <span class="ledger-head__latin">Commentationes</span>
+        <span class="ledger-head__note tnum">共 {articles.length} 篇</span>
+      </header>
+      <div class="filters" role="group" aria-label="文章栏目">
+        {['全部', ...researchCategories].map((category, index) => (
+          <button type="button" class="chip" data-research-filter={category} aria-pressed={index === 0}>
+            <span>{category}</span><small class="chip__cnt tnum">{counts.get(category) ?? 0}</small>
+          </button>
+        ))}
+      </div>
+      <ul class="articles">
+        {articles.map(({ id, data }) => (
+          <li data-research-category={data.category}>
+            <div class="article-meta">
+              <span class="article-meta__category">{data.category}</span>
+              <time class="tnum" datetime={data.published.toISOString().slice(0, 10)}>刊于 {formatDate(data.published)}</time>
+              {data.originalDate && <span class="tnum">原载 {formatDate(data.originalDate)}</span>}
+              {data.author && <span>{data.author}</span>}
+            </div>
+            <h3><a href={entryUrl('research', id)}>{data.title}</a></h3>
+            {data.summary && <p>{data.summary}</p>}
+          </li>
+        ))}
+      </ul>
+      <div class="empty" data-research-empty hidden={articles.length > 0}>
+        <p data-empty-title aria-live="polite">暂无已刊文章</p>
+        <a class="btn" href={feedbackUrl('访谈考据投稿')}>投稿或补充线索</a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+<style>
+  .research { max-width: 1080px; margin-top: 32px; }
+  .author { display: grid; grid-template-columns: minmax(130px, .36fr) 1fr; gap: clamp(16px,4vw,52px); align-items: center; padding: clamp(18px,3vw,34px); }
+  .author__heading { border-inline-end: 1px solid var(--rule); }
+  .author__label { color: var(--gold-ink); font: .82rem/1.5 var(--font-sans); }
+  .author__heading h2 { font-size: 2rem; margin-block: 4px; }
+  .author__bio p { color: var(--ink-2); text-wrap: pretty; }
+  .author nav { display: flex; flex-wrap: wrap; column-gap: 18px; margin-top: 9px; }
+  .author nav a { display: inline-flex; min-height: 36px; min-width: 36px; align-items: center; text-decoration: underline; font-size: var(--fs-sm); }
+  .plot-mysteries { margin-top: 36px; }
+  .plot-mysteries p { margin-bottom: 10px; color: var(--ink-2); }
+  .plot-mysteries ul { display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 0; list-style: none; }
+  .plot-mysteries ul a { text-decoration: underline; text-underline-offset: .2em; }
+  .research-catalog { margin-top: clamp(30px, 5vw, 40px); }
+  .research .ledger-head { column-gap: clamp(8px, 2.5vw, 16px); }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0; }
+  .filters button { cursor: pointer; min-height: 32px; }
+  .chip__cnt { font-size: 0.78em; opacity: 0.78; }
+  .filters [aria-pressed="true"] { background: var(--night); color: var(--gold-bright); border-color: var(--gold); }
+  :global(:root[data-theme='dark']) .filters [aria-pressed="true"] { background: var(--gold-bright); color: #14110d; border-color: var(--gold-bright); font-weight: 600; }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .filters [aria-pressed="true"] { background: var(--gold-bright); color: #14110d; border-color: var(--gold-bright); font-weight: 600; }
+  }
+  .articles { list-style: none; padding: 0; margin: 0; }
+  .articles li { padding: 18px 0; border-top: 1px solid var(--rule); }
+  .article-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    color: var(--ink-3);
+    font: .82rem/1.5 var(--font-sans);
+  }
+  .article-meta__category { color: var(--gold-ink); font-weight: 600; }
+  .articles h3 { margin: 6px 0; font-size: 1.22rem; line-height: 1.45; }
+  .empty { padding: clamp(20px,4vw,42px); border-block: 1px solid var(--rule-strong); background: var(--paper-2); }
+  .empty p:first-child { font-weight: 600; font-size: 1.08rem; margin-bottom: 14px; }
+  @media (max-width: 620px) {
+    .author { grid-template-columns: 1fr; }
+    .author__heading { border: 0; border-bottom: 1px solid var(--rule); padding-bottom: 14px; }
+  }
+  @media (max-width: 420px) {
+    .research .ledger-head__latin { font-size: .9rem; letter-spacing: .05em; }
+    .plot-mysteries ul { flex-direction: column; }
+  }
+</style>
+<script>
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-research-filter]')];
+  const rows = [...document.querySelectorAll<HTMLElement>('[data-research-category]')];
+  const empty = document.querySelector<HTMLElement>('[data-research-empty]')!;
+  function apply() {
+    const value = new URLSearchParams(location.search).get('category');
+    const active = buttons.find(b => b.dataset.researchFilter === value) ?? buttons[0];
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(active === b)));
+    rows.forEach(row => { row.hidden = active !== buttons[0] && row.dataset.researchCategory !== value; });
+    empty.hidden = rows.some(row => !row.hidden);
+    empty.querySelector('[data-empty-title]')!.textContent = active === buttons[0] ? '暂无已刊文章' : `${value}暂无已刊文章`;
+  }
+  buttons.forEach(b => b.addEventListener('click', () => {
+    const url = new URL(location.href);
+    if (b === buttons[0]) url.searchParams.delete('category');
+    else url.searchParams.set('category', b.dataset.researchFilter!);
+    if (url.href !== location.href) history.pushState(null, '', url);
+    apply();
+  }));
+  addEventListener('popstate', apply);
+  apply();
+</script>

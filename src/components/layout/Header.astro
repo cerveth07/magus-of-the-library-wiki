@@ -1,0 +1,843 @@
+---
+import Logo from '../ornament/Logo.astro';
+import Emblem from '../ornament/Emblem.astro';
+import { SECTIONS } from '../../config/sections.mjs';
+import { SITE } from '../../config/site.mjs';
+import { getCatalog } from '../../lib/wiki';
+
+const path = Astro.url.pathname;
+const { sections } = await getCatalog();
+const inside = [
+  { href: '/chronicle/', label: '年表', latin: 'Chronicon' },
+  { href: '/atlas/', label: '舆图', latin: 'Atlas' },
+];
+const outside = [
+  { href: '/volumes/', label: '出版志', latin: 'Volumina' },
+  { href: '/research/', label: '访谈考据', latin: 'Studia' },
+];
+const isActive = (href: string) => path.startsWith(href);
+const inSection = SECTIONS.some((s) => isActive(`/${s.key}/`));
+---
+
+<header class="site-header" data-header>
+  <div class="site-header__bar container">
+    <a class="brand" href="/">
+      <Logo size={40} class="brand__mark" />
+      <span class="brand__text">
+        <span class="brand__title">{SITE.title}</span>
+        <span class="brand__sub">中文百科 · <span class="latin">{SITE.latin}</span></span>
+      </span>
+      <span class="visually-hidden"> 首页</span>
+    </a>
+
+    <nav class="nav" aria-label="主导航">
+      <button
+        class:list={['nav__link', 'nav__menu-btn', { 'is-active': inSection }]}
+        type="button"
+        aria-expanded="false"
+        aria-controls="catalog-panel"
+        data-catalog-toggle
+      >
+        <span class="nav__label">典藏</span>
+        <svg class="nav__chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.3"></path></svg>
+      </button>
+      <div class="catalog" id="catalog-panel" hidden data-catalog-panel>
+        <div class="container catalog__inner">
+          <div class="catalog__grid">
+            {
+              SECTIONS.map((s) => (
+                <a class="catalog__item" href={`/${s.key}/`} style={`--spine:${s.spine}`}>
+                  <span class="catalog__emblem">
+                    <Emblem name={s.emblem} size={20} />
+                  </span>
+                  <span class="catalog__text">
+                    <span class="catalog__name">
+                      {s.name}
+                      <span class="catalog__count tnum">{sections[s.key].length}</span>
+                    </span>
+                    <span class="catalog__desc">{s.description}</span>
+                  </span>
+                </a>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+      {
+        [...inside, ...outside].map((n) => (
+          <a class:list={['nav__link', { 'is-active': isActive(n.href), 'nav__link--outside': n === outside[0] }]} href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}>
+            <span class="nav__label">{n.label}</span>
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="tools">
+      <button class="tool tool--search" type="button" data-search-open aria-keyshortcuts="Control+K /" title="检索馆藏（快捷键 Ctrl+K 或 /）">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m15.5 15.5 5 5"></path></svg>
+        <span class="tool__label">检索</span>
+        <span class="visually-hidden">馆藏</span>
+        <kbd class="tool__kbd" aria-hidden="true">/</kbd>
+      </button>
+      <div class="progress-wrap">
+        <button class="tool tool--progress" type="button" data-progress-toggle aria-expanded="false" aria-controls="progress-panel" title="防剧透：设置阅读进度">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21Z"></path></svg>
+          <span class="visually-hidden">防剧透阅读进度：</span>
+          <span class="tool__label" data-progress-label>进度</span>
+          <span class="tool__badge tnum" data-progress-badge aria-hidden="true"></span>
+        </button>
+        <div class="progress-panel" id="progress-panel" hidden data-progress-panel>
+          <p class="progress-panel__title">防剧透 · 阅读进度</p>
+          <p class="progress-panel__desc">已读部分会自动展开。点击遮罩可临时查看，重新设置进度或重置后将恢复遮挡。</p>
+          <form class="progress-form" data-progress-form>
+            <label>
+              已读至第
+              <input type="text" name="ch" inputmode="decimal" placeholder="—" aria-describedby="progress-hint" />
+              话
+            </label>
+            <button class="btn btn--solid" type="submit">保存进度</button>
+          </form>
+          <p class="progress-panel__hint" id="progress-hint">
+            当前连载至第 {SITE.serial.latestChapter} 话 · 单行本卷话对照见 <a href="/volumes/">出版志</a>
+          </p>
+          <div class="progress-panel__row">
+            <button type="button" class="linkish" data-progress-all>已读至最新话（揭示全部）</button>
+            <button type="button" class="linkish" data-progress-clear>重置</button>
+          </div>
+        </div>
+        <span class="visually-hidden" role="status" data-progress-status></span>
+      </div>
+      <button class="tool" type="button" data-theme-toggle aria-label="切换昼夜主题">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"></path></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"></path></svg>
+      </button>
+      <button class="tool tool--menu" type="button" data-drawer-open aria-label="打开菜单" aria-controls="drawer" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+      </button>
+    </div>
+  </div>
+  <span class="frieze frieze--fret site-header__frieze" aria-hidden="true"></span>
+</header>
+
+<!-- 移动端抽屉 -->
+<dialog class="drawer" id="drawer" aria-label="馆内导览" data-drawer>
+  <nav class="drawer__panel" aria-label="移动端导航">
+    <div class="drawer__head">
+      <Logo size={34} />
+      <span>馆内导览</span>
+      <button type="button" class="tool" data-drawer-close aria-label="关闭菜单" autofocus>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"></path></svg>
+      </button>
+    </div>
+    <p class="drawer__group">典藏八志</p>
+    <ul>
+      {
+        SECTIONS.map((s) => (
+          <li>
+            <a href={`/${s.key}/`} aria-current={isActive(`/${s.key}/`) ? 'page' : undefined}>
+              <Emblem name={s.emblem} size={17} />
+              <span>{s.name}</span>
+              <small class="drawer__cnt tnum">{sections[s.key].length}</small>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="drawer__group">馆内工具与专题</p>
+    <ul>
+      {inside.map(n => <li><a href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}>{n.label}</a></li>)}
+      <li><a href="/search/" aria-current={isActive('/search/') ? 'page' : undefined}>高级检索</a></li>
+    </ul>
+    <p class="drawer__group">书目、考据与站务</p>
+    <ul>
+      {outside.map(n => <li><a href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}>{n.label}</a></li>)}
+      <li><a href="/contribute/" aria-current={isActive('/contribute/') ? 'page' : undefined}>编纂指南</a></li>
+      <li><a href="/about/" aria-current={isActive('/about/') ? 'page' : undefined}>关于本站</a></li>
+    </ul>
+  </nav>
+</dialog>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--night);
+    color: var(--night-ink);
+  }
+  .site-header__bar {
+    min-height: var(--header-h);
+    padding-block: 6px;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-5);
+  }
+  .site-header__frieze {
+    --frieze-h: var(--header-frieze-h);
+    --frieze-color: color-mix(in srgb, var(--gold-bright) 68%, transparent);
+    background-color: var(--frieze-color);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: inherit;
+    flex: none;
+  }
+  .brand__text {
+    display: grid;
+    line-height: 1.15;
+  }
+  .brand__title {
+    font-weight: 900;
+    font-size: 1.08rem;
+    letter-spacing: 0.12em;
+    color: #f6ecd4;
+  }
+  .brand__sub {
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    color: var(--gold-bright);
+    white-space: nowrap;
+  }
+  .brand__sub .latin {
+    font-style: italic;
+    letter-spacing: 0.06em;
+    font-size: 0.85rem;
+  }
+
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+  }
+  .nav__link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 13px;
+    color: var(--night-ink-2);
+    font-size: 0.94rem;
+    letter-spacing: 0.16em;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .nav__link--outside { margin-inline-start: 6px; }
+  .nav__link--outside::before { content: ''; position: absolute; inset-inline-start: -4px; height: 1em; border-inline-start: 1px solid color-mix(in srgb,var(--night-ink-2) 26%, transparent); }
+  .nav__label {
+    position: relative;
+    display: inline-block;
+    padding-left: 0.16em;
+  }
+  .nav__chev {
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  .nav__link[aria-expanded='true'] .nav__chev {
+    transform: rotate(180deg);
+  }
+  .nav__link:hover,
+  .nav__link[aria-expanded='true'] {
+    color: #f6ecd4;
+  }
+  .nav__link.is-active {
+    color: var(--gold-bright);
+  }
+  .nav__label::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: -4px;
+    height: 1px;
+    background: var(--gold-bright);
+    transform: scaleX(0);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  .nav__link:is(.is-active, :hover, :focus-visible, [aria-expanded='true']) .nav__label::after {
+    transform: scaleX(1);
+  }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    min-width: 36px;
+    justify-content: center;
+    padding: 0 10px;
+    background: none;
+    color: var(--night-ink-2);
+    border: 1px solid transparent;
+    border-radius: 2px;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+  .tool:hover {
+    color: var(--gold-bright);
+    border-color: var(--night-rule);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .tool--search {
+    border-color: var(--night-rule);
+    padding: 0 10px 0 12px;
+    background: rgba(255, 255, 255, 0.035);
+  }
+  .tool__kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border: 1px solid var(--night-rule);
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--night-ink-2);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+  .tool--progress {
+    position: relative;
+  }
+  .tool--progress.has-progress {
+    color: var(--gold-bright);
+  }
+  .tool__badge {
+    display: none;
+  }
+  .tool--menu {
+    display: none;
+  }
+  :global(html[data-theme='dark']) .i-sun,
+  .i-moon {
+    display: none;
+  }
+  :global(html[data-theme='dark']) .i-moon {
+    display: block;
+  }
+
+  /* 阅读进度 */
+  .progress-wrap {
+    position: relative;
+  }
+  .progress-panel, .catalog {
+    max-height: calc(100dvh - var(--header-h) - 26px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .progress-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 14px);
+    width: 304px;
+    padding: 18px 18px 14px;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--gold);
+    box-shadow: var(--shadow-pop);
+    z-index: 60;
+    animation: drop var(--dur-base) var(--ease-out);
+  }
+  .progress-panel::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+    pointer-events: none;
+  }
+  .progress-panel__title {
+    font-weight: 900;
+    letter-spacing: 0.12em;
+  }
+  .progress-panel__desc {
+    font-size: var(--fs-sm);
+    color: var(--ink-3);
+    margin: 4px 0 12px;
+    line-height: 1.6;
+  }
+  .progress-form {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .progress-form label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--fs-sm);
+  }
+  .progress-form input {
+    width: 68px;
+    font: inherit;
+    font-family: var(--font-latin);
+    font-size: 1.1rem;
+    font-weight: 600;
+    text-align: center;
+    padding: 3px 6px;
+    border: 1px solid var(--rule-strong);
+    border-bottom: 2px solid var(--gold);
+    border-radius: 2px;
+    background: var(--paper-2);
+    color: var(--ink);
+  }
+  .progress-form input:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+    background: var(--card);
+  }
+  .progress-panel__hint {
+    margin-top: 9px;
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    line-height: 1.5;
+    color: var(--ink-3);
+  }
+  .progress-panel__hint a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .progress-form .btn {
+    padding: 0.4em 0.9em;
+  }
+  .progress-panel__row {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--rule);
+  }
+  .linkish {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--accent);
+    font-size: var(--fs-sm);
+    cursor: pointer;
+  }
+
+  /* 典藏大菜单 */
+  .catalog {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    background: var(--night-2);
+    border-bottom: 1px solid var(--gold);
+    box-shadow: var(--shadow-pop);
+    animation: drop var(--dur-base) var(--ease-out);
+  }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  .catalog__inner {
+    padding-block: 24px 26px;
+  }
+  .catalog__grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .catalog__item {
+    display: flex;
+    gap: 12px;
+    padding: 13px;
+    color: var(--night-ink);
+    border: 1px solid transparent;
+    transition:
+      border-color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+  .catalog__item:hover {
+    border-color: var(--night-rule);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--night-ink);
+  }
+  .catalog__emblem {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 46px;
+    color: var(--gold-bright);
+    background: var(--spine);
+    border: 1px solid color-mix(in srgb, var(--gold-bright) 50%, transparent);
+    box-shadow:
+      inset 0 0 0 2px var(--spine),
+      inset 0 0 0 3px color-mix(in srgb, var(--gold-bright) 28%, transparent);
+  }
+  .catalog__text {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    flex: 1;
+  }
+  .catalog__name {
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .catalog__count {
+    font-family: var(--font-latin);
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: var(--gold-bright);
+  }
+  .catalog__desc {
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--night-ink-2);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* 抽屉 */
+  .drawer {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .drawer::backdrop {
+    background: rgba(8, 6, 4, 0.65);
+  }
+  .drawer__panel {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: min(340px, 88vw);
+    background: var(--night-2);
+    color: var(--night-ink);
+    padding: 16px 20px 40px;
+    overflow-y: auto;
+    border-left: 1px solid var(--gold);
+    animation: slide var(--dur-base) var(--ease-out);
+  }
+  @keyframes slide {
+    from {
+      transform: translateX(28px);
+      opacity: 0;
+    }
+  }
+  .drawer__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 900;
+    letter-spacing: 0.2em;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--night-rule);
+  }
+  .drawer__head .tool {
+    margin-left: auto;
+  }
+  .drawer__group {
+    margin: 20px 0 6px;
+    font-size: 0.75rem;
+    letter-spacing: 0.26em;
+    color: var(--gold-bright);
+  }
+  .drawer ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .drawer li a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 4px;
+    color: var(--night-ink);
+    border-bottom: 1px solid color-mix(in srgb, var(--night-rule) 60%, transparent);
+    letter-spacing: 0.1em;
+  }
+  .drawer li a :global(svg) {
+    color: var(--gold-bright);
+  }
+  .drawer__cnt {
+    margin-left: auto;
+    font-family: var(--font-latin);
+    color: var(--night-ink-2);
+    font-size: 0.9rem;
+  }
+
+  @media (max-width: 1220px) {
+    .catalog__grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  @media (max-width: 1020px) {
+    .nav {
+      display: none;
+    }
+    .tools {
+      margin-left: auto;
+      gap: 2px;
+    }
+    .tool--menu {
+      display: inline-flex;
+    }
+    .tool__kbd {
+      display: none;
+    }
+    .tool__label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    .tool--progress.has-progress .tool__badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: absolute;
+      top: 4px;
+      right: 2px;
+      min-width: 16px;
+      height: 15px;
+      padding: 0 3px;
+      border-radius: 99px;
+      background: var(--gold-bright);
+      color: var(--night);
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+    .tools .tool {
+      flex: none;
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+      padding: 0;
+      justify-content: center;
+    }
+    .tool--search {
+      border-color: transparent;
+      background: none;
+    }
+  }
+  @media (max-width: 520px) {
+    .brand {
+      flex: 1 1 auto;
+      min-width: 0;
+      gap: 8px;
+    }
+    .brand__mark {
+      --logo-size: 32px;
+    }
+    .brand__text {
+      min-width: 0;
+    }
+    .brand__sub {
+      display: none;
+    }
+    .brand__title {
+      font-size: 0.92rem;
+      letter-spacing: 0.03em;
+      text-wrap: balance;
+    }
+    .site-header__bar {
+      gap: 6px;
+    }
+    .tools {
+      flex: none;
+      gap: 2px;
+    }
+    .tools .tool {
+      width: 42px;
+      min-width: 42px;
+      height: 44px;
+    }
+    .progress-panel {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      top: calc(var(--header-h) + 16px);
+      width: auto;
+    }
+  }
+</style>
+
+<script>
+  import { chapterLabel, parseChapterId } from '../../lib/chapter-index.mjs';
+  import { getProgress, saveProgress } from '../../scripts/spoilers';
+
+  // 典藏大菜单
+  const toggle = document.querySelector<HTMLButtonElement>('[data-catalog-toggle]');
+  const panel = document.querySelector<HTMLElement>('[data-catalog-panel]');
+  const setCatalog = (open: boolean, returnFocus = false) => {
+    if (!toggle || !panel || panel.hidden === !open) return;
+    panel.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    if (returnFocus) toggle.focus({ preventScroll: true });
+  };
+  toggle?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setProgress(false);
+    setCatalog(panel?.hidden === true);
+  });
+  document.addEventListener('click', (e) => {
+    if (panel && !panel.hidden && !panel.contains(e.target as Node)) setCatalog(false);
+  });
+  toggle?.closest('nav')?.addEventListener('focusout', (e) => {
+    const next = e.relatedTarget;
+    if (next instanceof Node && next !== toggle && !panel?.contains(next)) setCatalog(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      setCatalog(false, panel?.contains(document.activeElement));
+      setProgress(false, true);
+    }
+  });
+
+  // 阅读进度面板
+  const pToggle = document.querySelector<HTMLButtonElement>('[data-progress-toggle]');
+  const pPanel = document.querySelector<HTMLElement>('[data-progress-panel]');
+  const pForm = document.querySelector<HTMLFormElement>('[data-progress-form]');
+  const pInput = pForm?.querySelector('input');
+  const pLabel = document.querySelector<HTMLElement>('[data-progress-label]');
+  const pBadge = document.querySelector<HTMLElement>('[data-progress-badge]');
+  const pStatus = document.querySelector<HTMLElement>('[data-progress-status]');
+  function setProgress(open: boolean, returnFocus = false) {
+    if (!pToggle || !pPanel || pPanel.hidden === !open) return;
+    pPanel.hidden = !open;
+    pToggle.setAttribute('aria-expanded', String(open));
+    if (open) pInput?.focus();
+    else if (returnFocus) pToggle.focus({ preventScroll: true });
+  }
+  pToggle?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setCatalog(false);
+    setProgress(pPanel?.hidden === true, true);
+  });
+  pPanel?.addEventListener('click', (e) => e.stopPropagation());
+  pToggle?.closest<HTMLElement>('.progress-wrap')?.addEventListener('focusout', (e) => {
+    const next = e.relatedTarget;
+    if (next instanceof Node && next !== pToggle && !pPanel?.contains(next)) setProgress(false);
+  });
+  document.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest?.('[data-open-progress]')) return;
+    setProgress(false);
+  });
+  document.addEventListener('magus:open-progress', () => setProgress(true));
+
+  const write = (v: string | null) => {
+    const saved = saveProgress(v);
+    if (pStatus) {
+      pStatus.textContent = saved !== v ? '无法保存阅读进度。'
+        : saved === 'all' ? '阅读进度已设为已读至最新。'
+        : saved ? `阅读进度已保存至${chapterLabel(saved)}。` : '阅读进度已重置。';
+    }
+  };
+  function syncLabel() {
+    const v = getProgress();
+    if (pLabel) pLabel.textContent = v === 'all' ? '已读至最新' : v ? chapterLabel(v) : '进度';
+    pToggle?.classList.toggle('has-progress', Boolean(v));
+    if (pBadge) pBadge.textContent = v === 'all' ? '全' : v ? v : '';
+    if (pInput) {
+      pInput.value = v && v !== 'all' ? v : '';
+      pInput.setCustomValidity('');
+    }
+  }
+  syncLabel();
+  document.addEventListener('magus:progress-applied', syncLabel);
+  pInput?.addEventListener('input', () => pInput.setCustomValidity(''));
+  pForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const value = pInput?.value.trim();
+    const id = parseChapterId(value);
+    if (value && !id) {
+      pInput?.setCustomValidity('请输入有效的话次，如 53 或 53.2。');
+      pInput?.reportValidity();
+      return;
+    }
+    write(id ? (id[1] ? id.join('.') : String(id[0])) : null);
+    setProgress(false, true);
+  });
+  document.querySelector('[data-progress-all]')?.addEventListener('click', () => {
+    write('all');
+    setProgress(false, true);
+  });
+  document.querySelector('[data-progress-clear]')?.addEventListener('click', () => write(null));
+
+  // 昼夜主题切换（支持 View Transitions 整页平滑交叉淡化）
+  document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+    const root = document.documentElement;
+    const current =
+      root.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const next = current === 'dark' ? 'light' : 'dark';
+    const commit = () => {
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem('magus:theme', next);
+      } catch {}
+      document.dispatchEvent(new CustomEvent('magus:theme', { detail: next }));
+    };
+    const vt = (document as unknown as { startViewTransition?: (cb: () => void) => { finished: Promise<void> } })
+      .startViewTransition;
+    if (vt && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      root.dataset.vt = 'theme';
+      const t = vt.call(document, commit);
+      t.finished.finally(() => delete root.dataset.vt);
+    } else {
+      commit();
+    }
+  });
+
+  // 移动端抽屉
+  const drawer = document.querySelector<HTMLDialogElement>('[data-drawer]');
+  const drawerBtn = document.querySelector<HTMLButtonElement>('[data-drawer-open]');
+  drawerBtn?.addEventListener('click', () => {
+    if (!drawer || drawer.open) return;
+    drawer.showModal();
+    drawerBtn.setAttribute('aria-expanded', 'true');
+    document.body.style.overflow = 'hidden';
+  });
+  drawer?.querySelector('[data-drawer-close]')?.addEventListener('click', () => drawer.close());
+  drawer?.addEventListener('click', (event) => {
+    if (event.target === drawer) drawer.close();
+  });
+  drawer?.addEventListener('close', () => {
+    drawerBtn?.setAttribute('aria-expanded', 'false');
+    document.body.style.overflow = '';
+  });
+  matchMedia('(max-width: 1020px)').addEventListener('change', (event) => {
+    if (!event.matches && drawer?.open) drawer.close();
+  });
+</script>

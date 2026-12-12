@@ -1,0 +1,60 @@
+---
+import { chapterLabel } from '../../lib/wiki';
+
+interface Props {
+  chapter?: number | string;
+  label: string;
+  block?: boolean;
+}
+
+const { chapter, label, block = false } = Astro.props;
+const Tag = block ? 'div' : 'span';
+const prompt = chapter === undefined ? '' : `读至${chapterLabel(chapter)}揭示`;
+---
+
+{chapter === undefined ? <slot /> : (
+  <Tag class:list={['infobox-reveal', { 'infobox-reveal--block': block }]} data-spoiler="" data-ch={String(chapter)} data-pagefind-ignore="all">
+    <button class="spoiler__veil" type="button" aria-expanded="false" aria-label={block ? undefined : `${prompt}${label}`}>
+      {block ? `${label} · ${prompt}` : prompt}
+    </button>
+    <Tag class="spoiler__body"><slot /></Tag>
+  </Tag>
+)}
+
+<style>
+  .infobox-reveal > .spoiler__veil {
+    position: static;
+    display: inline-flex;
+    width: auto;
+    max-width: 100%;
+    min-height: 28px;
+    padding: 3px 9px;
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    background: var(--paper-2);
+    color: var(--gold-ink);
+    font-size: var(--fs-xs);
+    line-height: 1.35;
+    vertical-align: baseline;
+  }
+  @media (pointer: coarse) {
+    .infobox-reveal > .spoiler__veil {
+      min-height: 36px;
+      padding: 6px 12px;
+    }
+  }
+  .infobox-reveal > .spoiler__veil:hover { background: var(--paper-3); }
+  .infobox-reveal > .spoiler__veil:focus-visible {
+    outline-offset: 2px;
+    border-radius: 999px;
+  }
+  .infobox-reveal > .spoiler__body {
+    position: static;
+    padding: 0;
+  }
+  .infobox-reveal > .spoiler__body > :global(* + *) { margin-top: 0; }
+  .infobox-reveal.is-revealed > .spoiler__veil { display: none; }
+  .infobox-reveal.is-revealed > .spoiler__body { display: inline; }
+  .infobox-reveal--block { text-align: center; }
+  .infobox-reveal--block.is-revealed > .spoiler__body { display: block; }
+</style>

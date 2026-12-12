@@ -1,0 +1,26 @@
+---
+import { CHARACTER_RELATIONS_ID, getCharacterRelationIndex } from '../lib/character-relations';
+import { getCollectionEntries, urlOf } from '../lib/wiki';
+
+const [entries, relations] = await Promise.all([getCollectionEntries('characters'), getCharacterRelationIndex()]);
+const destinations = Object.fromEntries(entries.map((entry) => {
+  const url = urlOf(entry);
+  const anchor = relations.get(url)?.length ? `#${CHARACTER_RELATIONS_ID}` : '';
+  return [`characters/${entry.id}`, url + anchor];
+}));
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>人物志 · 图书馆的大魔法师</title>
+    <link rel="canonical" href={new URL('/characters/', Astro.site ?? Astro.url)} />
+    <script define:vars={{ destinations }}>
+      const key = new URLSearchParams(location.search).get('focus');
+      location.replace(Object.hasOwn(destinations, key) ? destinations[key] : '/characters/');
+    </script>
+    <noscript><meta http-equiv="refresh" content="0;url=/characters/" /></noscript>
+  </head>
+  <body><a href="/characters/">前往人物志</a></body>
+</html>

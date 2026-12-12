@@ -1,0 +1,17 @@
+---
+const destination = '/research/mysteries/';
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>剧情疑点 · 访谈考据</title>
+    <link rel="canonical" href={new URL(destination, Astro.site ?? Astro.url)} />
+    <script define:vars={{ destination }}>
+      location.replace(destination + location.search + location.hash);
+    </script>
+    <noscript><meta http-equiv="refresh" content={`0;url=${destination}`} /></noscript>
+  </head>
+  <body><a href={destination}>前往剧情疑点</a></body>
+</html>

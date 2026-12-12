@@ -1,0 +1,4 @@
+# 路由重定向规则（Cloudflare Pages）
+# /relations/ 的历史 focus 查询由静态兼容页转到相应人物词条。
+# 八志旧地址在构建时附加到 dist/_redirects。
+/mysteries/ /research/mysteries/ 301

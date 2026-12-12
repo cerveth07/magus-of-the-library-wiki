@@ -1,0 +1,64 @@
+---
+/** 站徽：八芒星框中的「圕」（一字即“图书馆”）。 */
+interface Props {
+  size?: number;
+  class?: string;
+}
+const { size = 40, class: cls = '' } = Astro.props;
+const sq = (r: number, rot: number) =>
+  [0, 90, 180, 270]
+    .map((d) => {
+      const a = ((d + rot - 90) * Math.PI) / 180;
+      return `${(r * Math.cos(a)).toFixed(2)},${(r * Math.sin(a)).toFixed(2)}`;
+    })
+    .join(' ');
+---
+
+<span class:list={['logo', cls]} style={`--size:${size}px`} aria-hidden="true">
+  <svg viewBox="-50 -50 100 100">
+    <polygon points={sq(47, 0)} class="logo__bg"></polygon>
+    <polygon points={sq(47, 45)} class="logo__bg"></polygon>
+    <polygon points={sq(47, 0)} class="logo__line"></polygon>
+    <polygon points={sq(47, 45)} class="logo__line"></polygon>
+    <circle r="34" class="logo__line" stroke-width="1.2"></circle>
+    <circle r="31" class="logo__line" stroke-width="0.6" opacity="0.6"></circle>
+  </svg>
+  <span class="logo__glyph">圕</span>
+</span>
+
+<style>
+  .logo {
+    --logo-dimension: var(--logo-size, var(--size));
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: var(--logo-dimension);
+    height: var(--logo-dimension);
+    flex: none;
+  }
+  .logo svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .logo__bg {
+    fill: var(--night);
+  }
+  .logo__line {
+    fill: none;
+    stroke: var(--gold-bright);
+    stroke-width: 2;
+  }
+  .logo__glyph {
+    position: relative;
+    font-family: var(--font-serif);
+    font-weight: 900;
+    font-size: calc(var(--logo-dimension) * 0.44);
+    line-height: 1;
+    color: #f0d796;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+    padding-top: 0.04em;
+  }
+</style>

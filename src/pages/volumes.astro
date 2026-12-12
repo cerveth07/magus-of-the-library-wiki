@@ -1,0 +1,561 @@
+---
+/**
+ * 出版志：单行本各卷 + 全部话数索引。
+ * 全站的 :ch[12] 引用都链接到这里的 #ch-12 锚点；每一话会列出引用它的条目。
+ */
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/layout/PageHero.astro';
+import Emblem from '../components/ornament/Emblem.astro';
+import Rhombus from '../components/ornament/Rhombus.astro';
+import Octagram from '../components/ornament/Octagram.astro';
+import { SITE } from '../config/site.mjs';
+import { chapterIndexNumber, legacyChapterAnchors } from '../lib/chapter-index.mjs';
+import { getAllEntries, urlOf } from '../lib/wiki';
+
+const [volumes, entries] = await Promise.all([getCollection('volumes'), getAllEntries()]);
+volumes.sort((a, b) => a.data.no - b.data.no);
+const latestJpVolume = volumes.findLast((volume) => volume.data.jpDate)?.data.no;
+const latestTwVolume = volumes.findLast((volume) => volume.data.twDate)?.data.no;
+// 日版日期或待录提示占一行，再计其他版本的日期。
+const maxVolumeDateLines = Math.max(1, ...volumes.map(({ data }) =>
+  1 + Number(Boolean(data.twDate)) + Number(Boolean(data.cnDate)),
+));
+
+// 话数 → 标题、所属卷
+const chapterInfo = new Map<number, { title?: string; titleJa?: string; vol?: number; note?: string }>();
+for (const v of volumes) {
+  for (const c of v.data.chapters) chapterInfo.set(c.no, { ...c, vol: v.data.no });
+}
+for (const c of SITE.serial.chapters) {
+  const no = chapterIndexNumber(c.no);
+  if (!chapterInfo.has(no)) chapterInfo.set(no, c);
+}
+
+// 话数 → 引用它的条目（出处、初登场、正文中的 :ch[]）
+const cites = new Map<number, Map<string, string>>();
+const add = (chapter: string | number | undefined, url: string, title: string) => {
+  if (chapter === undefined) return;
+  const no = chapterIndexNumber(chapter);
+  if (!Number.isInteger(no) || no < 1) return;
+  const refs = cites.get(no) ?? new Map<string, string>();
+  refs.set(url, title);
+  cites.set(no, refs);
+};
+for (const entry of entries) {
+  const url = urlOf(entry);
+  const { title, firstAppearance, sources } = entry.data;
+  add(firstAppearance, url, title);
+  for (const { chapter } of sources) add(chapter, url, title);
+  for (const match of (entry.body ?? '').matchAll(/:ch\[([^\]]+)\]/g)) add(match[1].trim(), url, title);
+}
+
+// 话数清单保留所有已引用的正篇，每话只列一次。
+const nums = new Set(Array.from({ length: SITE.serial.latestChapter }, (_, i) => i + 1));
+for (const k of [...chapterInfo.keys(), ...cites.keys()]) nums.add(k);
+const chapters = [...nums].sort((a, b) => a - b);
+---
+
+<BaseLayout title="出版志" description="《图书馆的大魔法师》单行本与各话索引。" kind="tool">
+  <div class="vol-hero">
+    <PageHero
+      title="出版志"
+      latin="Volumina et Capitula"
+      tint="#1b5e3c"
+      art="/images/portal-volumes.webp"
+      compact
+    />
+  </div>
+
+  <div class="container vols">
+    <nav class="vol-index tnum" id="volume-index" aria-label="卷话速查" data-pagefind-ignore>
+      <details name="volume-lookup">
+        <summary><Emblem name="book" size={23} />按卷查找 <small>{volumes.length} 卷</small></summary>
+        <div class="vol-index__books">
+          {volumes.map(({ data: { no, chapters: list } }) => (
+            <a href={`#vol-${no}`}>
+              <strong>第{no}卷</strong>
+              {list.length > 0 && <small>{list[0].no}{list.length > 1 && `–${list.at(-1)?.no}`} 话</small>}
+            </a>
+          ))}
+        </div>
+      </details>
+      <details name="volume-lookup">
+        <summary><Emblem name="star" size={23} />按话查找 <small>{chapters.length} 话</small></summary>
+        <div class="vol-index__chapters">
+          {chapters.map(n => <a href={`#ch-${n}`} aria-label={`第${n}话`}>{n}</a>)}
+        </div>
+      </details>
+    </nav>
+    <section class="reading-channels">
+      <header class="ledger-head">
+        <h2 id="reading-guide">正版阅读</h2>
+        <span class="ledger-head__latin">Editiones Legitimae</span>
+      </header>
+      <nav class="reading-channels__links" aria-labelledby="reading-guide">
+        <a href="https://manga.bilibili.com/detail/mc26728">简中 · 哔哩哔哩漫画</a>
+        <a href="https://pocket.shonenmagazine.com/title/01504">日文 · 讲谈社连载目录</a>
+        <a href="https://afternoon.kodansha.co.jp/c/toshodai/">日文 · 讲谈社单行本</a>
+        <a href="https://www.books.com.tw/products/0011047650">台版繁中 · 四季出版单行本</a>
+        <a href="https://kodansha.us/series/magus-of-the-library/volume-1/">英文 · Kodansha 第一卷</a>
+      </nav>
+    </section>
+    <section>
+      <header class="ledger-head">
+        <h2 id="volumes">单行本</h2>
+        <span class="ledger-head__latin">Volumina</span>
+        <span class="ledger-head__note tnum">已列 {volumes.length} 卷</span>
+      </header>
+      <p class="vols__edition-note">讲谈社日版已出至第 {latestJpVolume} 卷，四季出版的台版繁中《圖書館的大魔法師》已出至第 {latestTwVolume} 卷。简体中文电子版于哔哩哔哩漫画连载，英文版由 Kodansha USA 发行。</p>
+      <div class="vols__grid" style={`--vol-date-lines:${maxVolumeDateLines}`}>
+        {
+          volumes.map((v) => (
+            <article class="vol" id={`vol-${v.data.no}`} style={`--vol-c:${v.data.color ?? '#3a3a3a'}`} data-foil-card>
+              <span class="vol__spine" aria-hidden="true" />
+              <span class="vol__pages" aria-hidden="true" />
+              <header class="vol__head">
+                <Rhombus label={v.data.no} color={v.data.color ?? '#3a3a3a'} size={58} />
+                <div>
+                  <p class="vol__kicker latin">Volumen {v.data.no}</p>
+                  <h3 class="vol__title tnum">第{v.data.no}卷</h3>
+                  <div class="vol__dates tnum">
+                    {!v.data.jpDate && <p>日版发售日待录</p>}
+                    {[
+                      { label: '日版', date: v.data.jpDate },
+                      { label: '台版繁中', date: v.data.twDate },
+                      { label: '简中', date: v.data.cnDate },
+                    ].map(({ label, date }) => date && (
+                      <p><span>{label}</span> <time datetime={date}>{date}</time></p>
+                    ))}
+                  </div>
+                </div>
+                {v.data.sample && <span class="vol__sample">样板</span>}
+              </header>
+              <div class="vol__body">
+                {v.data.chapters.length > 0 ? (
+                  <ol class="vol__chapters">
+                    {v.data.chapters.map((c) => (
+                      <li>
+                        <a href={`#ch-${c.no}`}>
+                          <span class="vol__no tnum">第{c.no}话</span>
+                          <span>{c.title ?? (c.titleJa ? <span lang="ja">{c.titleJa}</span> : '话名待录')}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p class="vol__empty">收录话数待录</p>
+                )}
+              </div>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="chs">
+      <header class="ledger-head">
+        <h2 id="chapters">各话索引</h2>
+        <span class="ledger-head__latin">Capitula</span>
+        <a class="ledger-head__note" href="#volume-index">返回卷话速查 ↑</a>
+      </header>
+
+      <ol class="chs__grid">
+        {
+          chapters.map((n) => {
+            const info = chapterInfo.get(n);
+            const refs = [...(cites.get(n) ?? [])];
+            return (
+              <li
+                class:list={['ch', { 'ch--cited': refs.length > 0 }]}
+                id={`ch-${n}`}
+              >
+                {legacyChapterAnchors(n).map(id => <span class="ch__anchor" id={`ch-${id}`} aria-hidden="true"></span>)}
+                <Octagram label={n} size={36} tone={refs.length ? 'night' : 'gold'} />
+                <div class="ch__body">
+                  {(info?.title || info?.titleJa) && <p class="ch__title">{info.title ?? <span lang="ja">{info.titleJa}</span>}</p>}
+                  {info?.note && <small class="muted">{info.note}</small>}
+                  {info?.vol && <a class="ch__vol tnum" href={`#vol-${info.vol}`}>收录于第{info.vol}卷</a>}
+                  {refs.length > 0 && (
+                    <details class="ch__refs" open={refs.length <= 4}>
+                      <summary class="tnum">关联条目 {refs.length}</summary>
+                      <ul>
+                        {refs.map(([url, title]) => (
+                          <li>
+                            <a class="wl" href={url}>{title}</a>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+              </li>
+            );
+          })
+        }
+      </ol>
+      <p class="vols__note">
+        <a href="#volume-index">返回卷话速查 ↑</a>　补录卷目请参阅<a href="/contribute/">编纂指南</a>。
+      </p>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .reading-channels { margin-bottom: 40px; }
+  .reading-channels__links { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: var(--fs-sm); }
+  .reading-channels__links a { color: var(--accent); text-decoration: underline; text-underline-offset: 0.18em; }
+  .vols {
+    padding-top: clamp(6px, 1.2vw, 18px);
+  }
+  .vol-index {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    margin-bottom: 30px;
+    border-bottom: 1px solid var(--rule-strong);
+    text-align: center;
+  }
+  .vol-index summary {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(6px, 2.2vw, 12px);
+    min-height: 56px;
+    list-style: none;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: .05em;
+    cursor: pointer;
+  }
+  .vol-index summary::-webkit-details-marker { display: none; }
+  .vol-index summary :global(.emblem),
+  .vol-index summary:hover,
+  .vol-index details[open] summary { color: var(--gold-ink); }
+  .vol-index summary::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border: solid var(--gold-ink);
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .vol-index details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+  .vol-index details + details summary::before,
+  .vol-index__books a::before {
+    content: '';
+    position: absolute;
+    inset: 23% auto 23% 0;
+    border-left: 1px solid var(--rule);
+  }
+  .vol-index small {
+    font: var(--fs-xs)/1.5 var(--font-sans);
+    letter-spacing: normal;
+    color: var(--ink-3);
+  }
+  .vol-index__books, .vol-index__chapters {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    width: 200%;
+    padding-block: 10px;
+    border-top: 1px solid var(--rule);
+  }
+  .vol-index__books a {
+    position: relative;
+    display: grid;
+    place-content: center;
+    gap: 3px;
+    padding: 8px 0;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .vol-index__books a:nth-child(10n + 1)::before { display: none; }
+  .vol-index__chapters {
+    margin-inline-start: -100%;
+  }
+  .vol-index__chapters a {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    border-bottom: 1px dotted var(--rule);
+  }
+  .vol-index a:is(:hover, :focus-visible) {
+    color: var(--gold-ink);
+    background: var(--paper-2);
+    text-decoration: underline;
+  }
+  @media (max-width: 50rem) {
+    .vol-index__books { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .vol-index__books a { font-size: .9375rem; }
+    .vol-index__books a:nth-child(5n + 1)::before { display: none; }
+  }
+  @media (max-width: 30rem) {
+    .vol-index__chapters { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  }
+  @media (max-width: 22.5rem) {
+    .vol-index summary small { display: none; }
+    .vol-index__books a { font-size: var(--fs-sm); }
+  }
+  .vols__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+    gap: 20px;
+  }
+  .vols__edition-note {
+    color: var(--ink-3);
+    font-size: var(--fs-sm);
+    margin: 0 0 16px;
+  }
+  /* 实体精装单行本装帧卡：左侧书脊压痕 + 右侧烫金书口 + 宝石色织锦卷首 */
+  .vol {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--card);
+    border: 1px solid var(--frame-edge);
+    border-radius: 2px 5px 5px 2px;
+    --vol-edge-shadow: -3px 0 0 0 color-mix(in srgb, var(--vol-c) 82%, #110d08) inset;
+    box-shadow: var(--vol-edge-shadow), var(--shadow-sheet);
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out);
+  }
+  .vol:is(:hover, :has(:focus-visible)) {
+    transform: translateY(calc(-2px * var(--m)));
+    border-color: var(--illumination-gold);
+    box-shadow: var(--vol-edge-shadow), var(--shadow-sheet-raised);
+  }
+  .vol__spine {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 11px;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--vol-c) 88%, #000) 0%,
+      var(--vol-c) 58%,
+      rgba(255, 240, 200, 0.28) 76%,
+      rgba(0, 0, 0, 0.22) 100%
+    );
+    pointer-events: none;
+    z-index: 2;
+  }
+  .vol__pages {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    right: 0;
+    width: 4px;
+    background: repeating-linear-gradient(
+      180deg,
+      rgba(165, 124, 43, 0.35) 0 1px,
+      rgba(255, 248, 232, 0.5) 1px 2px
+    );
+    pointer-events: none;
+    z-index: 2;
+  }
+  .vol:target {
+    border-color: var(--gold);
+    outline: 2px solid var(--gold);
+  }
+  .vol__head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px 16px 24px;
+    background:
+      radial-gradient(ellipse 85% 120% at 18% 50%, color-mix(in srgb, var(--vol-c) 68%, #15110c), transparent 74%),
+      linear-gradient(125deg, color-mix(in srgb, var(--vol-c) 54%, #15110c) 0%, #15110d 100%);
+    color: #f6eedb;
+    border-bottom: 1px solid color-mix(in srgb, var(--gold-bright) 52%, transparent);
+  }
+  .vol__kicker {
+    font-style: italic;
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    color: var(--gold-bright);
+    line-height: 1;
+    margin-bottom: 3px;
+  }
+  .vol__title {
+    font-size: 1.2rem;
+    letter-spacing: 0.16em;
+    color: #fbf4e3;
+  }
+  .vol__dates {
+    --vol-date-gap: 4px;
+    display: grid;
+    grid-template-columns: max-content max-content;
+    align-content: start;
+    gap: var(--vol-date-gap) .55em;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    color: rgba(246, 238, 219, 0.92);
+    margin-top: 2px;
+    min-block-size: calc(var(--vol-date-lines) * 1lh + (var(--vol-date-lines) - 1) * var(--vol-date-gap));
+  }
+  .vol__dates p {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  .vol__sample {
+    margin-left: auto;
+    align-self: flex-start;
+    font-size: 0.68rem;
+    color: var(--gold-bright);
+    border: 1px solid color-mix(in srgb, var(--gold-bright) 68%, transparent);
+    background: rgba(16, 13, 10, 0.45);
+    padding: 0 6px;
+  }
+  .vol__body {
+    flex: 1;
+    padding: 14px 20px 18px 24px;
+  }
+  .vol__spine::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent 0 37px, #d3b678 37px 38px, #30261a 38px 40px, #c0a068 40px 41px, transparent 41px 78px); }
+  .vol__head::before { content: ''; position: absolute; inset: 4px 7px 4px 14px; border: 1px solid #bda16a65; pointer-events: none; background: url('../styles/manuscript-tooling.svg') right center / 78px 135% no-repeat; opacity: .48; }
+  .vol__head > * { position: relative; }
+  :global([data-theme='dark']) .vol { background-image: url('../styles/book-fibres.svg'); }
+  .vol__chapters {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+    font-size: var(--fs-sm);
+  }
+  .vol__chapters a {
+    display: grid;
+    grid-template-columns: 3.6rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px;
+    padding: 4px 0;
+    color: var(--ink);
+    border-bottom: 1px dotted var(--rule);
+  }
+  .vol__chapters li:last-child a {
+    border-bottom: 0;
+  }
+  .vol__chapters a:is(:hover, :focus-visible) {
+    color: var(--gold-ink);
+  }
+  .vol__no {
+    color: var(--gold-ink);
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+  }
+  .vol__empty {
+    font-size: 0.82rem;
+    color: var(--ink-4);
+    padding: 8px 0;
+  }
+
+  .chs {
+    margin-top: 64px;
+  }
+  .chs__grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: 10px;
+  }
+  .ch {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 10px 12px;
+    border: 1px solid var(--rule);
+    background: color-mix(in srgb, var(--card) 58%, transparent);
+    scroll-margin-top: calc(var(--header-h) + 30px);
+  }
+  .ch--cited {
+    border-color: var(--rule-strong);
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+  }
+  .ch__anchor {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 1px;
+    height: 1px;
+  }
+  :global(html:has(.ch__anchor:target)) { scroll-behavior: auto; }
+  .ch:target,
+  .ch:has(.ch__anchor:target) {
+    outline: 2px solid var(--gold);
+    background: color-mix(in srgb, var(--gold-pale) 35%, var(--card));
+  }
+  .ch__body { min-width: 0; }
+  .ch__title {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    line-height: 1.48;
+    padding-top: 2px;
+  }
+  .ch__vol {
+    display: inline-block;
+    font-size: 0.78rem;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .ch__refs {
+    font-size: 0.78rem;
+    margin-top: 4px;
+  }
+  .ch__refs summary {
+    cursor: pointer;
+    color: var(--accent);
+    min-height: 28px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .ch__refs ul {
+    margin: 4px 0 0;
+    padding-left: 1.1em;
+    display: grid;
+    gap: 6px;
+  }
+  .ch__refs li a {
+    display: inline-block;
+    padding-block: 2px;
+  }
+  .muted {
+    color: var(--ink-4);
+    font-weight: 400;
+  }
+  .vol-hero :global(.phero__bg-img) {
+    opacity: .78;
+    filter: brightness(1.08) saturate(1.05);
+  }
+  .vol-hero :global(.phero__scrim) {
+    background:
+      radial-gradient(ellipse 48% 86% at 50% 50%, rgba(12, 10, 8, .64) 0%, rgba(12, 10, 8, .36) 58%, rgba(10, 8, 6, .52) 100%),
+      linear-gradient(180deg, rgba(12, 10, 8, .30) 0%, rgba(12, 10, 8, .08) 50%, rgba(12, 10, 8, .46) 100%);
+  }
+  .vols__note {
+    margin-top: 32px;
+    text-align: center;
+    font-size: var(--fs-sm);
+    color: var(--ink-3);
+  }
+</style>
+
+<script>
+  function redirectLegacyChapter() {
+    const match = /^#ch-(\d+)\.\d+$/.exec(location.hash);
+    if (!match || document.getElementById(location.hash.slice(1))) return;
+    const id = `ch-${match[1]}`;
+    if (document.getElementById(id)) location.replace(`#${id}`);
+  }
+  addEventListener('hashchange', redirectLegacyChapter);
+  redirectLegacyChapter();
+</script>

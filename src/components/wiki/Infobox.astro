@@ -1,0 +1,441 @@
+---
+/**
+ * 信息栏：按分类渲染结构化字段。
+ * 版式取意原作“旅行志”插页：上方卷轴题签，下方拱龛图像与条目卡。
+ * 显式标记的字段和短语留在原位，按阅读进度揭示。
+ */
+import Monogram from '../ornament/Monogram.astro';
+import Emblem from '../ornament/Emblem.astro';
+import Linked from './Linked.astro';
+import SpiritBadge from './SpiritBadge.astro';
+import StatRadar from './StatRadar.astro';
+import InfoboxReveal from './InfoboxReveal.astro';
+import PortraitGallery from './PortraitGallery.astro';
+import { linkName, linkNames, sectionOf, chapterLabel, chapterAnchor, publicImageCredit, vtName, type Linked as LinkedName, type WikiEntry } from '../../lib/wiki';
+
+interface Props {
+  entry: WikiEntry;
+}
+const { entry } = Astro.props;
+const sec = sectionOf(entry);
+const { collection, data: d } = entry;
+const { infoboxSpoilers, translations } = d;
+const stats = collection === 'characters' ? d.stats : undefined;
+const itemSpoilers = collection === 'characters' ? d.infoboxItemSpoilers : undefined;
+const portraitPair = collection === 'characters' ? d.portraitPair : undefined;
+const lineArt = d.image && collection !== 'books' && !d.image.color;
+const imageCredit = (() => {
+  if (!d.image) return '';
+  const primary = publicImageCredit(d.image.credit, d.image.src);
+  if (!portraitPair) return primary;
+  const alternate = publicImageCredit(portraitPair.alternate.credit, portraitPair.alternate.src);
+  if (!alternate || alternate === primary) return primary;
+  const base = '泉光／讲谈社《图书馆的大魔法师》';
+  if (primary.startsWith(base) && alternate.startsWith(base)) {
+    const pPart = primary.slice(base.length) || '原作局部';
+    const aPart = alternate.slice(base.length) || '原作局部';
+    return `${base}（${portraitPair.primaryLabel}：${pPart}／${portraitPair.alternate.label}：${aPart}）`;
+  }
+  return `${portraitPair.primaryLabel}：${primary}；${portraitPair.alternate.label}：${alternate}`;
+})();
+
+type Field = keyof typeof infoboxSpoilers;
+type Item = LinkedName & { reveal?: Field; arrow?: boolean };
+type Row = { label: string; field?: Field } & (
+  | { kind: 'text'; value: string }
+  | { kind: 'list'; value: Item[]; separator?: '；' }
+  | { kind: 'spirit'; value: string[] }
+  | { kind: 'chapter'; value: number | string }
+);
+const rows: Row[] = [];
+const text = (label: string, v?: string, field?: Field) =>
+  v && rows.push({ label, kind: 'text', value: v, field });
+const links = (label: string, v?: string | string[], field?: Field) => {
+  const arr = Array.isArray(v) ? v : v ? [v] : [];
+  if (arr.length) rows.push({ label, kind: 'list', value: linkNames(arr), field });
+};
+const list = (label: string, v?: string[], field?: Field) => {
+  if (v?.length) rows.push({ label, kind: 'list', value: v.map((text) => ({ text })), field });
+};
+
+const languageOf = (source: string) => {
+  if (/繁[中体體]/u.test(source)) return '繁中';
+  if (/[简簡][中体體]/u.test(source)) return '简中';
+  const language = source.match(/([英日韩法德俄西葡意越泰])(?:语|文|译|版)/u)?.[1];
+  return language ? `${language}语` : '外语';
+};
+const byLanguage = new Map<string, string[]>();
+for (const { source, name } of translations) {
+  const language = languageOf(source);
+  if (language === '英语' && source.includes('非已核正式书名')) continue;
+  const names = byLanguage.get(language) ?? [];
+  names.push(name.trim());
+  byLanguage.set(language, names);
+}
+
+const nameKey = (name: string) => name.normalize('NFKC').trim().replace(/[=・•‧]/gu, '·');
+const englishKey = (name: string) => nameKey(name).toLowerCase().replace(/\s+/gu, ' ');
+const english = [...new Map(byLanguage.get('英语')?.map((name) => [englishKey(name), name])).values()];
+const fullEnglish = english.filter((name) => !english.some((other) => {
+  const key = englishKey(name);
+  const otherKey = englishKey(other);
+  return otherKey !== key && ` ${otherKey} `.includes(` ${key} `);
+}));
+const latin = fullEnglish.join(' · ') || d.romaji;
+
+const seenNames = new Set([nameKey(d.title)]);
+const uniqueNames = (names: string[]) => names.filter((name) => {
+  const key = nameKey(name);
+  if (!key || seenNames.has(key)) return false;
+  seenNames.add(key);
+  return true;
+});
+
+text('名称', d.title);
+const aliases = [...d.aliases];
+const characterEpithet = collection === 'characters' ? d.epithet : undefined;
+if (characterEpithet) aliases.push(characterEpithet);
+if (collection === 'places' && d.epithet && infoboxSpoilers.epithet === undefined) aliases.push(d.epithet);
+const inWorld = uniqueNames(aliases);
+const traditional = uniqueNames((byLanguage.get('繁中') ?? []).map(nameKey));
+const other = [...d.otherTranslations, ...(byLanguage.get('简中') ?? [])].map(nameKey);
+const fullNames = collection === 'characters'
+  ? [nameKey(d.title), ...traditional, ...other].filter((name) => name.includes('·'))
+  : [];
+// 搜索索引仍读取完整译名表，档案栏只省去全名已包含的组成部分。
+const distinctOther = uniqueNames(other.filter((name) => !fullNames.some((full) => {
+  const part = name.replace(/^[小老阿]/u, '');
+  return full !== name && (`·${full}·`.includes(`·${name}·`) || `·${full}·`.includes(`·${part}·`));
+})));
+const alternateNames = distinctOther.map((name) => `${name}（他译）`);
+if (collection === 'characters') {
+  const names: Item[] = [...inWorld, ...alternateNames, ...traditional].map((name) => ({
+    text: name,
+    reveal: characterEpithet && nameKey(name) === nameKey(characterEpithet) ? 'epithet' : undefined,
+  }));
+  if (names.length) rows.push({ label: '别号', kind: 'list', value: names });
+} else {
+  const names = [inWorld.join('、'), ...alternateNames, traditional.join('、')].filter(Boolean);
+  if (names.length) rows.push({ label: '别名', kind: 'list', value: names.map((text) => ({ text })), separator: '；' });
+}
+
+switch (collection) {
+  case 'characters': {
+    links('民族', d.peoples, 'peoples');
+    text('年龄', d.age);
+    text('性别', d.gender);
+    list('语言', d.languages, 'languages');
+    const assignment = linkName(d.assignment);
+    if (assignment && !d.affiliation.includes(assignment.text)) {
+      const affiliations: Item[] = linkNames(d.affiliation).map((item) => ({ ...item, reveal: 'affiliation' }));
+      const trainee = affiliations.findIndex(({ text }) => /^第\s*\d+\s*期实习司书$/u.test(text));
+      affiliations.splice(trainee < 0 ? affiliations.length : trainee + 1, 0, {
+        ...assignment, reveal: 'assignment', arrow: trainee >= 0,
+      });
+      rows.push({ label: '所属', kind: 'list', value: affiliations });
+    } else {
+      links('所属', d.affiliation, 'affiliation');
+    }
+    text('职位', d.position, 'position');
+    if (d.spirit?.length) rows.push({ label: '灵力', kind: 'spirit', value: d.spirit, field: 'spirit' });
+    links('能力', d.abilities, 'abilities');
+    break;
+  }
+  case 'places':
+    text('类型', d.kind);
+    if (infoboxSpoilers.epithet !== undefined) text('称号', d.epithet, 'epithet');
+    links('地区', d.region);
+    links('民族', d.peoples, 'peoples');
+    break;
+  case 'peoples':
+    links('地区', d.region);
+    list('语言', d.languages, 'languages');
+    text('外貌', d.appearance);
+    text('问候', d.greeting);
+    text('婚俗', d.wedding);
+    break;
+  case 'organizations':
+    text('类型', d.kind);
+    links('所在', d.seat);
+    links('上级', d.parent);
+    links('首长', d.leader, 'leader');
+    links('成员', d.members, 'members');
+    break;
+  case 'magic':
+    text('类型', d.kind);
+    if (d.spirit?.length) rows.push({ label: '属性', kind: 'spirit', value: d.spirit, field: 'spirit' });
+    links('使用者', d.users, 'users');
+    break;
+  case 'books':
+    text('类型', d.kind);
+    links('作者', d.author, 'author');
+    links('收藏', d.heldBy, 'heldBy');
+    break;
+  case 'history':
+    text('时间', d.when);
+    links('地点', d.places);
+    links('相关', d.participants, 'participants');
+    break;
+  case 'creatures':
+    text('类型', d.kind);
+    links('栖息', d.habitat);
+    text('体型', d.size);
+    break;
+  case 'artifacts':
+    text('类型', d.kind);
+    links('所在', d.location);
+    links('持有', d.owner, 'owner');
+    break;
+  case 'glossary':
+    text('读音', d.reading);
+    text('词类', d.kind);
+    break;
+}
+for (const [language, names] of byLanguage) {
+  if (language === '英语' || language === '简中' || language === '繁中') continue;
+  list(language, [...new Set(names)].filter((name) => nameKey(name) !== nameKey(d.original ?? '')));
+}
+for (const x of d.infobox) text(x.label, x.value);
+if (d.firstAppearance !== undefined) rows.push({ label: '初登场', kind: 'chapter', value: d.firstAppearance });
+---
+
+<aside class="infobox" style={`--sec-spine:${sec.spine}`} aria-label={`${d.title} 档案栏`}>
+  <div class="infobox__plate">
+    {(collection !== 'books' || d.image) && (
+      <div class="infobox__banner">
+        <span class="infobox__banner-emblem"><Emblem name={sec.emblem} size={15} /></span>
+        <span class="infobox__banner-title">{d.title}</span>
+      </div>
+    )}
+    <figure class:list={['infobox__figure', 'vt-morph', { 'infobox__figure--line-art': lineArt && !portraitPair }]} style={'--vt:' + vtName(entry)}>
+      {
+        d.image ? (
+          portraitPair ? (
+            <PortraitGallery title={d.title} primary={d.image} pair={portraitPair} />
+          ) : (
+            <div class:list={['infobox__img', collection === 'books' ? 'infobox__cover' : 'arch-clip']}>
+              <img src={d.image.src} alt={d.image.alt ?? d.title} width="480" height="640" loading="lazy" decoding="async" />
+            </div>
+          )
+        ) : (
+          <>
+            <Monogram title={d.title} fullTitle={collection === 'books'} size="lg" tint={sec.spine}
+              art={collection === 'characters' ? undefined : sec.art} class="infobox__mono" />
+            {collection === 'books' && <figcaption>馆藏书目题签</figcaption>}
+          </>
+        )
+      }
+    </figure>
+    {d.original && <p class="infobox__original" lang="ja">{d.original}</p>}
+    {latin && <p class="infobox__latin" lang={fullEnglish.length ? 'en' : undefined}>{latin}</p>}
+  </div>
+
+  <dl class="infobox__rows">
+    {rows.map((r) => {
+      const chapter = r.field ? infoboxSpoilers[r.field] : undefined;
+      const itemChapters = chapter === undefined && (r.field === 'peoples' || r.field === 'languages')
+        ? itemSpoilers?.[r.field]
+        : undefined;
+      return (
+        <div class="infobox__row">
+          <dt>{r.label}</dt>
+          <dd>
+            <InfoboxReveal chapter={chapter} label={r.label}>
+              {r.kind === 'text' && r.value}
+              {r.kind === 'list' && r.value.map((item, index) => (
+                <span class:list={['infobox__item', { 'infobox__item--transition': item.arrow }]}>
+                  <InfoboxReveal chapter={item.reveal ? infoboxSpoilers[item.reveal] : itemChapters?.[item.text]} label={r.label}>
+                    {item.arrow && <span class="infobox__arrow">→</span>}
+                    <Linked items={[item]} />
+                  </InfoboxReveal>{r.value[index + 1] && !r.value[index + 1]?.arrow && (r.separator ?? '、')}
+                </span>
+              ))}
+              {r.kind === 'spirit' && r.value.map((v) => <SpiritBadge value={v} size="sm" />)}
+              {r.kind === 'chapter' && (
+                <a class="wl" href={chapterAnchor(r.value)}>{chapterLabel(r.value)}</a>
+              )}
+            </InfoboxReveal>
+          </dd>
+        </div>
+      );
+    })}
+  </dl>
+
+  {
+    stats && (
+      <div class="infobox__radar">
+        <InfoboxReveal chapter={infoboxSpoilers.stats} label="司书选拔能力评定" block>
+          <StatRadar stats={stats} title="司书选拔能力评定" />
+        </InfoboxReveal>
+      </div>
+    )
+  }
+
+  {
+    imageCredit && (
+      <p class="infobox__credit" data-pagefind-ignore="all">图源：{imageCredit}</p>
+    )
+  }
+
+</aside>
+
+<style>
+  .infobox {
+    position: relative;
+    isolation: isolate;
+    background: var(--card);
+    border: 1px solid var(--frame-edge);
+    border-top: 3px solid var(--sec-spine, var(--gold));
+    box-shadow: var(--shadow-card);
+    font-size: var(--fs-sm);
+    line-height: 1.7;
+  }
+  .infobox::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    --corner: linear-gradient(var(--frame-edge), var(--frame-edge));
+    background:
+      var(--corner) top left / 18px 1px, var(--corner) top left / 1px 12px,
+      var(--corner) bottom right / 18px 1px, var(--corner) bottom right / 1px 12px;
+    background-repeat: no-repeat;
+    pointer-events: none;
+  }
+  .infobox__plate {
+    padding: 18px 18px 12px;
+    background:
+      radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--gold-pale) 35%, transparent), transparent 72%);
+    text-align: center;
+  }
+  .infobox__banner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0 -6px 16px;
+    padding: 8px 26px;
+    background: var(--night);
+    color: #f6ecd4;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%);
+  }
+  .infobox__banner::after {
+    content: '';
+    position: absolute;
+    inset: 3px 16px;
+    border-top: 1px solid color-mix(in srgb, var(--gold-bright) 58%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--gold-bright) 58%, transparent);
+    pointer-events: none;
+  }
+  .infobox__banner-emblem {
+    color: var(--gold-bright);
+    display: grid;
+  }
+  .infobox__banner-title {
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    font-size: 0.98rem;
+  }
+  .infobox__figure {
+    margin: 0 auto;
+    width: min(210px, 78%);
+  }
+  .infobox__img {
+    aspect-ratio: 100 / 130;
+    overflow: hidden;
+    background: var(--night);
+  }
+  .infobox__img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .infobox__figure--line-art {
+    mix-blend-mode: multiply;
+  }
+  .infobox__figure--line-art .arch-clip {
+    background: transparent;
+    filter: var(--infobox-line-art-filter, none);
+  }
+  :global(:root[data-theme='dark']) .infobox__figure--line-art {
+    mix-blend-mode: normal;
+    --infobox-line-art-filter: sepia(.26) brightness(.72) contrast(1.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .infobox__figure--line-art {
+      mix-blend-mode: normal;
+      --infobox-line-art-filter: sepia(.26) brightness(.72) contrast(1.06);
+    }
+  }
+  .infobox__cover { background: var(--paper-2); }
+  .infobox__cover img { object-fit: contain; }
+  .infobox__figure figcaption {
+    font-size: 0.72rem;
+    color: var(--ink-3);
+    margin-top: 6px;
+  }
+  .infobox__original {
+    margin: 10px 0 0;
+    font-size: 0.96rem;
+    letter-spacing: 0.1em;
+    color: var(--ink-2);
+  }
+  .infobox__latin {
+    margin: 10px 0 0;
+    font-family: var(--font-latin);
+    font-style: italic;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    color: var(--ink-3);
+  }
+  .infobox__original + .infobox__latin { margin-top: 3px; }
+  .infobox__rows {
+    margin: 0;
+    padding: 4px 16px 14px;
+  }
+  .infobox__row {
+    display: grid;
+    grid-template-columns: minmax(4.5em, 28%) minmax(0, 1fr);
+    gap: 10px;
+    padding: 7px 4px;
+    border-top: 1px solid var(--rule);
+  }
+  .infobox__row:first-child {
+    border-top-color: var(--gold);
+  }
+  .infobox__row dt {
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+    color: var(--gold-ink);
+    padding-top: 0.2em;
+  }
+  .infobox__row dd {
+    margin: 0;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .infobox__item {
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: top;
+  }
+  .infobox__item--transition { margin-inline-start: .3em; }
+  .infobox__arrow { margin-inline-end: .3em; color: var(--gold-ink); }
+  .infobox__radar {
+    padding: 10px 14px 14px;
+    border-top: 1px solid var(--gold);
+    margin: 4px 8px 0;
+  }
+  .infobox__credit {
+    margin: 0;
+    padding: 8px 20px 12px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    line-height: 1.55;
+    color: var(--ink-3);
+    overflow-wrap: anywhere;
+  }
+</style>

@@ -1,0 +1,114 @@
+---
+interface Props {
+  url: string;
+  label: string;
+  ordinal?: number;
+}
+
+const { url, label, ordinal } = Astro.props;
+---
+
+<div class="tweet-source">
+  <a class="chref" href={url} rel="noopener nofollow">
+    {label}{ordinal && <span class="tweet-source__ordinal">{ordinal}</span>}
+  </a>
+  <button type="button" aria-label={`复制${label}${ordinal ? `（${ordinal}）` : ''}的链接`}>复制</button>
+  <span class="tweet-source__url">{url}</span>
+  <span class="tweet-source__status visually-hidden" role="status"></span>
+</div>
+
+<script>
+  for (const post of document.querySelectorAll('.tweet-source')) {
+    const link = post.querySelector('a');
+    const button = post.querySelector('button');
+    const status = post.querySelector('[role="status"]');
+    if (!link || !button || !status) continue;
+
+    let reset: number;
+    button.addEventListener('click', async () => {
+      window.clearTimeout(reset);
+      try {
+        await navigator.clipboard.writeText(link.href);
+        post.removeAttribute('data-copy-failed');
+        status.classList.add('visually-hidden');
+        button.textContent = '已复制';
+        status.textContent = '链接已复制';
+        reset = window.setTimeout(() => {
+          button.textContent = '复制';
+          status.textContent = '';
+        }, 1600);
+      } catch {
+        post.setAttribute('data-copy-failed', '');
+        status.classList.remove('visually-hidden');
+        button.textContent = '复制';
+        status.textContent = '可选中上方链接复制';
+      }
+    });
+  }
+</script>
+
+<style>
+  .tweet-source {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    flex-basis: 100%;
+    min-width: 0;
+    gap: 4px 6px;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 4px;
+    min-height: 26px;
+    margin: 0;
+  }
+  .tweet-source__ordinal {
+    padding-inline-start: 4px;
+    border-inline-start: 1px solid var(--rule-strong);
+    color: var(--gold-ink);
+  }
+  button {
+    min-width: 3.3rem;
+    min-height: 28px;
+    padding: 3px 0.55em;
+    border: 1px solid var(--rule-strong);
+    border-radius: 2px;
+    background: transparent;
+    color: var(--ink-3);
+    font: 0.75rem/1.35 var(--font-sans);
+    cursor: pointer;
+  }
+  button:hover {
+    color: var(--gold-ink);
+    border-color: var(--gold);
+  }
+  .tweet-source__url,
+  .tweet-source__status {
+    grid-column: 1 / -1;
+    font-size: 0.72rem;
+    color: var(--ink-3);
+  }
+  .tweet-source__url {
+    display: none;
+    position: absolute;
+    inset: 100% 0 auto;
+    z-index: 1;
+    padding: 5px 8px;
+    border: 1px solid var(--rule-strong);
+    background: var(--paper);
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+    pointer-events: none;
+  }
+  .tweet-source:is(:hover, :focus-within, [data-copy-failed]) .tweet-source__url {
+    display: block;
+  }
+  .tweet-source[data-copy-failed] .tweet-source__url {
+    position: static;
+    pointer-events: auto;
+    user-select: text;
+  }
+</style>

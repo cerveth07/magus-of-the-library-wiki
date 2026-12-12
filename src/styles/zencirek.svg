@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="100%" fill="none">
+  <!-- 固定纹样节距：相同的一叶一花沿纸面四边重复，不随画幅拉长。 -->
+  <defs>
+    <pattern id="chain" patternUnits="userSpaceOnUse" width="30" height="5" viewBox="0 0 48 8" preserveAspectRatio="none">
+      <g stroke="#c8ac72" stroke-width=".9">
+        <path d="M0 .7h48M0 7.3h48M0 4h3q3-3 8-1.8l3-1 3 1Q22 1 25 4q-3 3-8 1.8l-3 1-3-1Q6 7 3 4m22 0h7m10 0h6"/>
+        <path d="M33 4q-1-2 2-2 .8-3 2 0 3-1 3 2 1 2-2 2-.8 3-2 0-3 1-3-2Z"/>
+      </g>
+      <circle cx="14" cy="4" r=".8" fill="#c8ac72"/>
+    </pattern>
+    <pattern id="vertical" xlink:href="#chain" patternTransform="rotate(90)"/>
+  </defs>
+  <rect width="100%" height="5" fill="url(#chain)"/>
+  <svg y="100%" overflow="visible"><g transform="translate(0 -5)"><rect width="100%" height="5" fill="url(#chain)"/></g></svg>
+  <rect width="5" height="100%" fill="url(#vertical)"/>
+  <svg x="100%" overflow="visible"><g transform="translate(-5 0)"><rect width="5" height="100%" fill="url(#vertical)"/></g></svg>
+</svg>

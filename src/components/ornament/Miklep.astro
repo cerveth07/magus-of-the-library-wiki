@@ -1,0 +1,50 @@
+---
+import Emblem from './Emblem.astro';
+
+interface Props {
+  emblem: string;
+}
+
+const { emblem } = Astro.props;
+---
+
+<span class="miklep" aria-hidden="true">
+  <svg class="miklep__tooling" viewBox="0 0 64 150" preserveAspectRatio="none" focusable="false">
+    <use href="#miklep-tooling" />
+  </svg>
+  <span class="miklep__crest">
+    <Emblem name={emblem} strokeWidth={1.65} />
+  </span>
+</span>
+
+<style>
+  .miklep {
+    position: absolute;
+    inset-block: 0 var(--miklep-end, 0);
+    inset-inline-end: 0;
+    z-index: 1;
+    width: var(--miklep-width, 54px);
+    color: var(--gold-bright);
+    pointer-events: none;
+  }
+  .miklep__tooling {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(-1px 1px 2px color-mix(in srgb, var(--night) 30%, transparent));
+  }
+  .miklep__leather {
+    fill: var(--card-gem, var(--night-3));
+  }
+  .miklep__crest {
+    position: absolute;
+    top: 50%;
+    left: 56.25%;
+    translate: -50% -50%;
+    display: grid;
+  }
+  .miklep__crest :global(svg) {
+    width: var(--miklep-emblem-size, 16px);
+    height: auto;
+  }
+</style>

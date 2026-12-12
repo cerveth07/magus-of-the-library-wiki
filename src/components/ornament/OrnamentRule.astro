@@ -1,0 +1,48 @@
+---
+/** 分隔花饰：细线 · 菱 · 八芒星 · 菱 · 细线 */
+interface Props {
+  class?: string;
+  tone?: 'gold' | 'night';
+}
+const { class: cls = '', tone = 'gold' } = Astro.props;
+---
+
+<div class:list={['orule', `orule--${tone}`, cls]} role="presentation">
+  <span class="orule__line"></span>
+  <svg viewBox="0 0 92 20" width="92" height="20" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="1">
+      <path d="M4 10 10 6 16 10 10 14Z"></path>
+      <path d="M76 10 82 6 88 10 82 14Z"></path>
+      <path d="M46 1 50.2 5.8 56 6 52.6 10 56 14 50.2 14.2 46 19 41.8 14.2 36 14 39.4 10 36 6 41.8 5.8Z"></path>
+      <path d="M20 10H34M58 10H72" stroke-width="0.8"></path>
+    </g>
+    <circle cx="46" cy="10" r="2.2" fill="currentColor"></circle>
+    <circle cx="10" cy="10" r="1.1" fill="currentColor"></circle>
+    <circle cx="82" cy="10" r="1.1" fill="currentColor"></circle>
+  </svg>
+  <span class="orule__line"></span>
+</div>
+
+<style>
+  .orule {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--gold);
+  }
+  .orule--night {
+    color: var(--gold-bright);
+  }
+  .orule svg {
+    flex: none;
+  }
+  .orule__line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, currentColor 70%);
+    opacity: 0.8;
+  }
+  .orule__line:last-child {
+    background: linear-gradient(270deg, transparent, currentColor 70%);
+  }
+</style>

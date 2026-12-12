@@ -1,0 +1,651 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/layout/PageHero.astro';
+import AtlasMapSvg from '../components/wiki/AtlasMapSvg.astro';
+import ContinentPlate from '../components/wiki/ContinentPlate.astro';
+import { atlasApproximateLocations, atlasLandmarkArt, atlasLocationHosts, atlasRegions, continentSize, storyFrame, storyStage } from '../data/atlas-map';
+import { entrySearchText, getCollectionEntries, pinyinOf, sortByTitle, urlOf } from '../lib/wiki';
+import { resolveName } from '../lib/wiki-index.mjs';
+
+const [placeEntries, organizations] = await Promise.all([
+  getCollectionEntries('places', { includeMerged: true }),
+  getCollectionEntries('organizations', { includeMerged: true }),
+]);
+const places = placeEntries.filter(place => place.data.title !== '双子星');
+const landmarks = places.flatMap(place => {
+  const { map, title } = place.data;
+  return map ? [{ ...map, id: place.id, art: atlasLandmarkArt[place.id], title }] : [];
+});
+const landmarkByName = new Map(landmarks.map(landmark => [landmark.title, landmark]));
+const venueKinds = new Set(['图书馆', '博物馆', '美术馆', '都民馆', '学校', '石业与营造', '旧书店', '研究所', '古董店']);
+const venues = organizations.filter(({ id, data }) => (
+  atlasLocationHosts[id] || (data.kind && venueKinds.has(data.kind) && data.seat && landmarkByName.has(data.seat))
+));
+
+interface GazetteerEntry {
+  id: string;
+  data: { title: string };
+  search: string;
+  description: string;
+  target?: string;
+  summary?: string;
+  original?: string;
+  epithet?: string;
+  note?: string;
+  url?: string;
+}
+
+const gazetteerArticles: GazetteerEntry[] = [...places, ...venues].map(entry => {
+  const { id, data } = entry;
+  const region = entry.collection === 'places' ? entry.data.region : entry.data.seat;
+  const hasOwnLocation = (entry.collection === 'places' && entry.data.map) || atlasApproximateLocations[id]
+    || atlasRegions.some(region => region.id === id) || id === 'atratnan-continent';
+  const target = atlasLocationHosts[id] ?? (hasOwnLocation ? id : landmarkByName.get(region ?? '')?.id);
+  const area = target ? atlasApproximateLocations[target] : undefined;
+  const hostName = target !== id ? landmarks.find(landmark => landmark.id === target)?.title : undefined;
+  return {
+    id, data, target,
+    search: entrySearchText(entry) + (id === 'aftzaak' ? ' 阿法查克' : ''),
+    description: [hostName ?? region ?? '阿特拉特纳大陆', area && '大致位置'].filter(Boolean).join(' · '),
+    original: data.original,
+    epithet: entry.collection === 'places' ? entry.data.epithet : undefined,
+    summary: data.summary,
+    note: area?.note,
+    url: data.mergedInto ? resolveName(data.mergedInto)?.url : urlOf(entry),
+  };
+});
+const gazetteerRegions = atlasRegions.flatMap(({ id, title, summary }): GazetteerEntry[] => summary ? [{
+  id, data: { title }, search: title + ' ' + pinyinOf(title), description: '阿特拉特纳大陆', summary, target: id,
+}] : []);
+const gazetteer = sortByTitle([...gazetteerArticles, ...gazetteerRegions]);
+const selected = gazetteer.find(entry => entry.id === 'aftzaak');
+const stageLeft = storyStage.x / continentSize.width * 100;
+const stageTop = storyStage.y / continentSize.height * 100;
+const stageWidth = storyStage.width / continentSize.width * 100;
+const stageHeight = storyStage.height / continentSize.height * 100;
+const atlasViewStyle = [
+  `--continent-aspect:${continentSize.width} / ${continentSize.height}`,
+  `--stage-left:${stageLeft}%`,
+  `--stage-top:${stageTop}%`,
+  `--stage-width:${stageWidth}%`,
+  `--stage-height:${stageHeight}%`,
+  `--stage-fit-height:${continentSize.height / storyFrame.height}`,
+  `--stage-fit-width:${continentSize.width / storyFrame.width}`,
+  `--stage-offset-x:${-(storyFrame.x + storyFrame.width / 2) / continentSize.width * 100}%`,
+  `--stage-offset-y:${-(storyFrame.y + storyFrame.height / 2) / continentSize.height * 100}%`,
+].join(';');
+---
+
+<BaseLayout title="舆图" description="阿特拉特纳大陆交互示意舆图及地名录。" kind="tool">
+  <PageHero
+    title="舆图"
+    latin="Tabula Atlatonani"
+    description="缩放舆图，按地标或疆域查阅各地风土。"
+    art="/images/hero-atlas.webp"
+    spread="atlas"
+  />
+
+  <div class="container atlas">
+    <div class="atlas-layout" data-atlas>
+      <section class="atlas-workbench" id="continent-map" aria-label="阿特拉特纳大陆舆图">
+        <div class="atlas-toolbar" role="group" aria-label="舆图控制">
+          <div class="atlas-layer-tools">
+            <div class="atlas-layers" role="group" aria-label="图层">
+              <button type="button" class="atlas-control" data-layer-toggle="pins" aria-pressed="true">
+                <span class="atlas-key atlas-key--pin" aria-hidden="true"></span>地标标注
+              </button>
+              <button type="button" class="atlas-control" data-layer-toggle="regions" aria-pressed="true">
+                <span class="atlas-key atlas-key--territory" aria-hidden="true"></span>疆域注记
+              </button>
+            </div>
+          </div>
+          <div class="atlas-zoom" role="group" aria-label="缩放舆图">
+            <button type="button" class="atlas-control atlas-reset" data-zoom-reset aria-pressed="true">故事舞台</button>
+            <button type="button" class="atlas-control" data-zoom-overview aria-pressed="false">大陆全景</button>
+            <button type="button" class="atlas-control atlas-step" data-zoom-out aria-label="缩小">−</button>
+            <output class="atlas-scale tnum" data-zoom-val aria-label="当前缩放">100%</output>
+            <button type="button" class="atlas-control atlas-step" data-zoom-in aria-label="放大">＋</button>
+          </div>
+        </div>
+        <figure class="atlas-figure">
+          <div class="atlas-mount">
+            <div
+              class="atlas-viewport"
+              id="atlas-viewport"
+              data-atlas-viewport
+              tabindex="0"
+              role="group"
+              aria-label="可缩放的阿特拉特纳大陆地图"
+              aria-describedby="atlas-controls-help"
+            >
+              <div class="atlas-canvas" data-atlas-canvas style={atlasViewStyle}>
+                <ContinentPlate />
+                <div class="atlas-stage" data-atlas-stage>
+                  <AtlasMapSvg landmarks={landmarks} selectedId={selected?.target} />
+                  <div class="atlas-regions" data-layer="regions" aria-hidden="true">
+                    {atlasRegions.map(region => (
+                      <span
+                        class:list={['atlas-region', { 'atlas-region--vertical': region.id === 'huron-autonomous-region' }]}
+                        data-atlas-region={region.title}
+                        data-atlas-region-id={region.id}
+                        style={`--atlas-region-x:${region.x}%;top:${region.y}%`}
+                      >
+                        {region.title}
+                      </span>
+                    ))}
+                  </div>
+                  <div class="atlas-pins" data-layer="pins">
+                    <span class="atlas-area-marker" data-atlas-area aria-hidden="true" hidden>
+                      <svg viewBox="0 0 120 80" focusable="false">
+                        <path d="M117 36C119 61 91 77 58 78 23 79 4 64 3 43 1 22 26 6 57 3 87 1 115 14 117 36Z" stroke-width="1.65" stroke-dasharray="4 4" stroke-linecap="round" />
+                      </svg>
+                    </span>
+                    {landmarks.map(place => (
+                      <button
+                        type="button"
+                        class:list={['atlas-pin', { 'is-selected': place.id === selected?.target }]}
+                        style={`left:${place.x}%;top:${place.y}%;--atlas-label-clearance:${place.art?.labelClearance ?? 0};--atlas-label-shift:${place.art?.labelShift ?? 0}px`}
+                        data-pin-id={place.id}
+                        data-anchor={place.art?.label ?? 'n'}
+                        data-tier={place.art?.tier}
+                        data-map-x={place.x}
+                        data-map-y={place.y}
+                        aria-pressed={place.id === selected?.target ? 'true' : 'false'}
+                        aria-controls="atlas-dossier"
+                      >
+                        <span class="atlas-pin__halo" aria-hidden="true"></span>
+                        <span class="atlas-pin__label">{place.title}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <figcaption class="atlas-caption">
+            <span class="atlas-caption__gesture">图内拖动、滚轮或双指缩放漫游；点击任意地标查阅简志。</span>
+            <span class="atlas-caption__key" aria-hidden="true"><i></i>六区交会</span>
+          </figcaption>
+        </figure>
+        <p class="visually-hidden" id="atlas-controls-help">
+          初始视图聚焦故事舞台。在地图区域内可直接拖动、滚轮或双指缩放，地图区域外滚动页面。键盘聚焦地图后可用加号、减号缩放，方向键移动，Home 键回到故事舞台。
+        </p>
+      </section>
+
+      <aside class="atlas-sidebar" aria-label="地点资料与地名录">
+        {selected && (
+          <section class="atlas-dossier" id="atlas-dossier" aria-label="地标简志" aria-live="polite">
+            <p class="atlas-dossier__region" data-d-region>{selected.description}</p>
+            <h2 class="atlas-dossier__title" data-d-title>{selected.data.title}</h2>
+            <p class="atlas-dossier__original" lang="ja" data-d-orig hidden={!selected.original}>{selected.original}</p>
+            <p class="atlas-dossier__epithet" data-d-epithet hidden={!selected.epithet}>「{selected.epithet}」</p>
+            <p class="atlas-dossier__summary" data-d-summary>{selected.summary}</p>
+            <p class="atlas-dossier__note" data-d-note hidden={!selected.note}>{selected.note}</p>
+            <div class="atlas-dossier__actions">
+              <a class="atlas-read" href={selected.url} data-d-link>阅读条目 <span aria-hidden="true">→</span></a>
+              <button class="atlas-control" type="button" data-d-focus>居中聚焦</button>
+            </div>
+          </section>
+        )}
+
+        <section class="atlas-index" aria-labelledby="atlas-index-title">
+          <header class="atlas-index__heading">
+            <h2 id="atlas-index-title">地名录</h2>
+            <label class="visually-hidden" for="atlas-index-search">搜索地名</label>
+            <input id="atlas-index-search" class="atlas-index__search" type="search" placeholder="搜索地名" autocomplete="off" aria-controls="atlas-index-list" data-index-search />
+          </header>
+          <details class="atlas-index__disclosure" data-index-results open>
+            <summary class="atlas-index__count tnum"><span class="visually-hidden">浏览地名，</span><span data-index-count aria-live="polite">{gazetteer.length} 处</span></summary>
+            <ul class="atlas-index__list" id="atlas-index-list">
+              {gazetteer.map(place => (
+                <li class="atlas-index__item" data-index-name={place.search}>
+                  {place.url ? <a class="wl" href={place.url}>{place.data.title}</a> : <span>{place.data.title}</span>}
+                  {place.target && (
+                    <button
+                      type="button"
+                      class="atlas-locate"
+                      data-locate-id={place.id}
+                      data-locate-target={place.target}
+                      data-place-name={place.data.title}
+                      data-place-description={place.description}
+                      data-place-original={place.original}
+                      data-place-epithet={place.epithet}
+                      data-place-summary={place.summary}
+                      data-place-note={place.note}
+                      data-place-url={place.url}
+                      aria-label={'在舆图定位' + place.data.title}
+                      aria-controls="atlas-dossier"
+                      aria-current={place.id === selected?.id ? 'location' : undefined}
+                    >定位</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p class="atlas-index__empty" data-index-empty hidden>没有匹配的地名。</p>
+          </details>
+        </section>
+      </aside>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  @property --atlas-zoom {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
+  }
+
+  .atlas {
+    max-width: 1640px;
+    padding-block: clamp(14px, 2vw, 26px) clamp(36px, 4vw, 64px);
+  }
+
+  .atlas-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 26%, 360px);
+    grid-template-areas: 'workbench sidebar';
+    align-items: start;
+    gap: clamp(18px, 2.2vw, 28px);
+  }
+
+  .atlas-workbench { grid-area: workbench; min-width: 0; scroll-margin-block-start: calc(var(--header-h) + var(--header-frieze-h) + 10px); }
+  .atlas-toolbar,
+  .atlas-layer-tools,
+  .atlas-layers,
+  .atlas-zoom {
+    display: flex;
+    align-items: center;
+  }
+  .atlas-toolbar { justify-content: space-between; flex-wrap: wrap; gap: 7px 12px; margin-block-end: 9px; }
+  .atlas-layer-tools { gap: 8px; }
+  .atlas-layers,
+  .atlas-zoom { gap: 4px; }
+
+  .atlas-control,
+  .atlas-read,
+  .atlas-locate {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 4px 10px;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--ink);
+    font: 600 var(--fs-xs)/1.35 var(--font-sans);
+    text-decoration: none;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+
+  .atlas-control:hover:not(:disabled),
+  .atlas-read:hover,
+  .atlas-locate:hover { border-color: var(--gold); background: var(--paper-2); color: var(--ink); }
+  .atlas-control[aria-pressed='true'] { border-color: var(--gold-ink); background: var(--paper-2); }
+  .atlas-control:disabled { color: var(--ink-3); background: var(--paper-2); cursor: default; }
+
+  .atlas-key { display: inline-block; color: var(--gold-ink); }
+  .atlas-key--pin { width: 6px; height: 6px; border: 1px solid currentColor; transform: rotate(45deg); }
+  [aria-pressed='true'] .atlas-key--pin { background: currentColor; }
+  .atlas-key--territory { width: 12px; border-top: 1px dashed currentColor; }
+  .atlas-step { min-width: 36px; padding-inline: 4px; font-size: 1rem; }
+  .atlas-scale { min-width: 48px; text-align: center; color: var(--ink); font: 600 .96rem/1 var(--font-latin); }
+  .atlas-reset { margin-inline-start: 3px; white-space: nowrap; }
+
+  .atlas-figure { margin: 0; }
+  .atlas-mount {
+    --atlas-sheet: light-dark(#f3e8cf, #30261e);
+    --atlas-tag-paper: light-dark(#f6eddb, #3a2e24);
+    --atlas-tag-ink: light-dark(#342516, #f5e5c9);
+    --atlas-tag-rule: light-dark(#a3865d, #a2825e);
+    --atlas-pin-accent: light-dark(#805726, #f3d294);
+    --atlas-region-ink: light-dark(#634c34, #dcbf96);
+    --continent-ink: light-dark(#32251b, #eed3a9);
+    --continent-ink-backing: light-dark(transparent, var(--continent-ink));
+    --plate-line: light-dark(#2c2017, #f0d7ae);
+    --plate-terrain-ink: light-dark(#4e3e30, #caa982);
+    --plate-line-soft: light-dark(#5f4b3b, #b99a78);
+    --plate-land-ink: light-dark(#625242, #bda07e);
+    --plate-stone: light-dark(#efe4d0, #352a22);
+    --plate-water: light-dark(#9eaba0, #5b6d67);
+    --plate-water-ink: light-dark(#4f6058, #9fb4a7);
+    --plate-selected: light-dark(#1f140b, #ffe7bc);
+    --fog-ground: light-dark(#dad6cd, #3a3630);
+    --fog-line: light-dark(#3d3228, #c9b59d);
+    --fog-title: light-dark(#463b30, #f0e1cd);
+    position: relative;
+    isolation: isolate;
+    padding: 8px;
+    background: light-dark(#584735, #3d3025);
+    border: 1px solid var(--frame-edge);
+    box-shadow: var(--shadow-card);
+  }
+  .atlas-mount::after {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    pointer-events: none;
+    z-index: 4;
+    background: url('../styles/zencirek.svg') center / 100% 100% no-repeat;
+    opacity: .75;
+  }
+  .atlas-viewport {
+    position: relative;
+    overflow: clip;
+    isolation: isolate;
+    container-type: size;
+    height: clamp(355px, min(75svh, 100svh - 260px), 768px);
+    border: 1px solid var(--atlas-tag-rule);
+    background-color: var(--atlas-sheet);
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+  }
+  .atlas-viewport::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('/images/atlas-paper-grain.webp') center / cover no-repeat;
+    filter: var(--atlas-paper-tone, none);
+    pointer-events: none;
+  }
+  :global(:root[data-theme='dark']) .atlas-mount {
+    --atlas-paper-tone: hue-rotate(-18deg) saturate(1.19) brightness(.31) contrast(1.38);
+    --atlas-wash-tone: brightness(.33) saturate(.7);
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme])) .atlas-mount {
+      --atlas-paper-tone: hue-rotate(-18deg) saturate(1.19) brightness(.31) contrast(1.38);
+      --atlas-wash-tone: brightness(.33) saturate(.7);
+    }
+  }
+  .atlas-viewport:not(.is-zoomed) { cursor: default; }
+  .atlas-viewport.is-dragging,
+  .atlas-viewport.is-dragging :global(*) { cursor: grabbing; }
+  .atlas-viewport:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 4px; }
+
+  .atlas-canvas {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: min(100%, calc(100cqh * var(--continent-aspect)));
+    aspect-ratio: var(--continent-aspect);
+    transform-origin: top left;
+    --atlas-story-zoom: var(--stage-fit-height);
+    --atlas-zoom: var(--atlas-story-zoom);
+    --atlas-pin-font: clamp(10px, min(1.42cqw, 2.45cqh), 14px);
+    --atlas-pin-font-scale: clamp(1, var(--atlas-zoom) / var(--atlas-story-zoom), 1.42);
+    --atlas-label-zoom: max(var(--atlas-story-zoom), var(--atlas-zoom));
+    --atlas-inverse-label-zoom: calc(1 / var(--atlas-label-zoom));
+    --atlas-stage-screen-width: calc(var(--atlas-stage-layout-width, 100px) * var(--atlas-label-zoom));
+    transform: translate(
+      calc(50cqw + var(--stage-offset-x) * var(--atlas-zoom)),
+      calc(50cqh + var(--stage-offset-y) * var(--atlas-zoom))
+    ) scale(var(--atlas-zoom));
+  }
+  .atlas-canvas.is-moving {
+    transition: transform var(--atlas-camera-duration) var(--ease-out), --atlas-zoom var(--atlas-camera-duration) var(--ease-out);
+  }
+  .atlas-stage {
+    position: absolute;
+    left: var(--stage-left);
+    top: var(--stage-top);
+    width: var(--stage-width);
+    height: var(--stage-height);
+    z-index: 1;
+    opacity: var(--atlas-detail-opacity, 1);
+    pointer-events: none;
+  }
+  .atlas-regions,
+  .atlas-pins {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    opacity: var(--atlas-note-opacity, 1);
+    pointer-events: none;
+  }
+
+  .atlas-region {
+    position: absolute;
+    left: var(--atlas-region-x);
+    transform: translate(-50%, -50%) scale(var(--atlas-inverse-label-zoom));
+    white-space: nowrap;
+    color: var(--atlas-region-ink);
+    opacity: .88;
+    font-family: var(--font-serif);
+    font-size: clamp(10px, min(1.65cqw, 2.7cqh), 17px);
+    font-weight: 600;
+    line-height: 1.22;
+    letter-spacing: .16em;
+    text-shadow: 0 0 6px var(--atlas-sheet), 0 0 4px var(--atlas-sheet), 0 1px var(--atlas-sheet);
+  }
+  .atlas-region--vertical { writing-mode: vertical-rl; text-orientation: upright; }
+  .atlas-region.is-selected {
+    color: var(--atlas-pin-accent);
+    opacity: 1;
+    text-decoration: underline;
+    text-underline-offset: .28em;
+  }
+
+  .atlas-area-marker {
+    position: absolute;
+    aspect-ratio: 1.5;
+    transform: translate(-50%, -50%) rotate(-9deg);
+  }
+  .atlas-area-marker svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: color-mix(in srgb, var(--atlas-pin-accent) 6%, transparent);
+    stroke: color-mix(in srgb, var(--atlas-pin-accent) 84%, transparent);
+  }
+
+  .atlas-pin {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 52px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--atlas-tag-ink);
+    --atlas-label-gap: max(10px, calc(4px + var(--atlas-label-clearance) * var(--atlas-stage-screen-width)));
+    transform: translate(-50%, -50%) scale(var(--atlas-inverse-label-zoom));
+    pointer-events: auto;
+    touch-action: none;
+    cursor: pointer;
+  }
+  .atlas-pin[data-tier='capital'] {
+    width: 72px;
+    height: 64px;
+  }
+  /* 悬停/选中时柔和浮现的无边框古金暖光晕，既凸显当前地标又不压破手绘线条 */
+  .atlas-pin__halo {
+    width: 58px;
+    height: 36px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--atlas-pin-accent) 28%, transparent) 0%, color-mix(in srgb, var(--atlas-pin-accent) 10%, transparent) 52%, transparent 76%);
+    opacity: 0;
+    transform: scale(.88);
+    transition: opacity 220ms ease, transform 220ms ease;
+    pointer-events: none;
+  }
+  .atlas-pin[data-tier='capital'] .atlas-pin__halo {
+    width: 78px;
+    height: 46px;
+  }
+  .atlas-pin:hover .atlas-pin__halo,
+  .atlas-pin.is-selected .atlas-pin__halo {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .atlas-pin__label {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px 2px 6px;
+    border: 1px solid color-mix(in srgb, var(--atlas-tag-rule) 85%, transparent);
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--atlas-tag-paper) 92%, transparent);
+    white-space: nowrap;
+    font: 600 calc(var(--atlas-pin-font) * var(--atlas-pin-font-scale))/1.24 var(--font-serif);
+    letter-spacing: .06em;
+    box-shadow: 0 1px 4px #22140522;
+    transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+  }
+  .atlas-pin__label::before {
+    content: '';
+    width: 4.5px;
+    height: 4.5px;
+    flex: none;
+    border: 1px solid var(--atlas-tag-rule);
+    background: transparent;
+    transform: rotate(45deg);
+    transition: background-color 180ms ease, border-color 180ms ease;
+  }
+  .atlas-pin[data-tier='capital'] .atlas-pin__label {
+    padding: 2px 9px 3px 7px;
+    border-color: var(--atlas-pin-accent);
+    font-weight: 700;
+    letter-spacing: .1em;
+  }
+  .atlas-pin[data-tier='capital'] .atlas-pin__label::before {
+    width: 5.5px;
+    height: 5.5px;
+    border-color: var(--atlas-pin-accent);
+    background: color-mix(in srgb, var(--atlas-pin-accent) 45%, transparent);
+  }
+  .atlas-pin[data-anchor='n'] .atlas-pin__label,
+  .atlas-pin[data-anchor='s'] .atlas-pin__label { left: calc(50% + var(--atlas-label-shift)); translate: -50% 0; }
+  .atlas-pin[data-anchor='w'] .atlas-pin__label,
+  .atlas-pin[data-anchor='e'] .atlas-pin__label { top: calc(50% + var(--atlas-label-shift)); translate: 0 -50%; }
+  .atlas-pin[data-anchor='n'] .atlas-pin__label { bottom: calc(50% + var(--atlas-label-gap)); }
+  .atlas-pin[data-anchor='w'] .atlas-pin__label { right: calc(50% + var(--atlas-label-gap)); }
+  .atlas-pin[data-anchor='e'] .atlas-pin__label { left: calc(50% + var(--atlas-label-gap)); }
+  .atlas-pin[data-anchor='s'] .atlas-pin__label { top: calc(50% + var(--atlas-label-gap)); }
+  .atlas-pin.is-selected,
+  .atlas-pin:focus-visible,
+  .atlas-pin:hover { z-index: 2; }
+  .atlas-pin.is-selected .atlas-pin__label::before,
+  .atlas-pin:hover .atlas-pin__label::before {
+    border-color: var(--atlas-pin-accent);
+    background: var(--atlas-pin-accent);
+  }
+  .atlas-pin.is-selected .atlas-pin__label,
+  .atlas-pin:hover .atlas-pin__label {
+    border-color: var(--atlas-pin-accent);
+    background: var(--atlas-tag-paper);
+    box-shadow: 0 0 0 1px var(--atlas-tag-paper), 0 0 0 2px var(--atlas-pin-accent), 0 2px 8px #22140530;
+  }
+  .atlas-pin:focus-visible { outline: 0; }
+  .atlas-pin:focus-visible .atlas-pin__label { outline: 2px solid var(--atlas-pin-accent); outline-offset: 2px; }
+
+  .atlas-caption {
+    padding: 10px 2px 0;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .atlas-caption__key, .atlas-caption__gesture { color: var(--ink-3); font: 500 var(--fs-xs)/1.5 var(--font-sans); }
+  .atlas-caption__key { margin-inline-start: auto; white-space: nowrap; }
+  .atlas-caption__key i { display: inline-block; width: 19px; border-top: 1px dashed currentColor; vertical-align: middle; margin-inline-end: 5px; }
+
+  .atlas-sidebar {
+    grid-area: sidebar;
+    min-width: 0;
+    display: grid;
+    gap: 14px;
+  }
+  .atlas-dossier,
+  .atlas-index { border: 1px solid var(--rule-strong); background: var(--card); box-shadow: var(--shadow-card); }
+  .atlas-dossier { position: relative; padding: 18px 20px 18px; }
+  .atlas-dossier::before { content: ''; position: absolute; inset: 3px; border: 1px solid var(--rule); pointer-events: none; }
+  .atlas-dossier p,
+  .atlas-dossier h2,
+  .atlas-index__heading h2 { margin: 0; }
+  .atlas-dossier .atlas-dossier__region { color: var(--gold-ink); font: 600 var(--fs-xs)/1.5 var(--font-sans); letter-spacing: .08em; }
+  .atlas-dossier .atlas-dossier__title { margin-top: 2px; font-size: 1.48rem; line-height: 1.36; letter-spacing: .08em; }
+  .atlas-dossier .atlas-dossier__original { margin-top: 3px; color: var(--ink-3); font: .78rem/1.4 var(--font-ja); }
+  .atlas-dossier .atlas-dossier__epithet { margin-top: 3px; color: var(--accent); font-size: var(--fs-xs); }
+  .atlas-dossier .atlas-dossier__summary { margin: 7px 0 8px; font-size: var(--fs-sm); line-height: 1.62; }
+  .atlas-dossier .atlas-dossier__note { margin-bottom: 10px; color: var(--ink-3); font: 500 var(--fs-xs)/1.55 var(--font-sans); }
+  .atlas-dossier__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .atlas-read { color: var(--ink); border-color: var(--gold-ink); background: var(--paper-2); }
+  .atlas-read[hidden] { display: none; }
+
+  .atlas-index { position: relative; min-width: 0; width: 100%; padding: 12px 14px; }
+  .atlas-index__heading { display: flex; align-items: center; gap: 10px; padding-inline-end: 5rem; }
+  .atlas-index__heading h2 { flex: none; font-size: 1.04rem; letter-spacing: .06em; line-height: 1.35; }
+  .atlas-index__count {
+    position: absolute;
+    inset: 10px 12px auto auto;
+    padding: 8px 6px;
+    cursor: pointer;
+    color: var(--accent);
+    font: 600 var(--fs-xs)/1.4 var(--font-sans);
+  }
+  .atlas-index__search {
+    min-width: 0;
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--rule-strong);
+    background: var(--paper-2);
+    color: var(--ink);
+    font: 400 var(--fs-sm)/1.4 var(--font-sans);
+  }
+  .atlas-index__search::placeholder { color: var(--ink-3); opacity: 1; }
+  .atlas-index__list { margin: 8px 0 0; padding: 0; list-style: none; max-block-size: min(44svh, 24rem); overflow-y: auto; }
+  .atlas-index__item:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 38px;
+    padding-block: 4px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .atlas-index__item > :is(a, span) { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-sm); }
+  .atlas-index__item > a { color: var(--accent); }
+  .atlas-index__empty { margin: 4px 0 8px; color: var(--ink-3); font-size: var(--fs-sm); }
+  .atlas-locate { min-height: 30px; padding: 2px 9px; color: var(--ink); white-space: nowrap; }
+  .atlas-locate[aria-current='location'] { border-color: var(--gold-ink); background: var(--paper-2); }
+
+  @media (max-width: 940px) {
+    .atlas-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'workbench' 'sidebar'; }
+  }
+  @media (max-width: 680px) {
+    .atlas-mount { padding: 5px; }
+  }
+  @media (min-width: 621px) and (max-height: 780px) {
+    .atlas { padding-block-start: 14px; }
+    .atlas-viewport { height: clamp(355px, min(75svh, 100svh - 220px), 768px); }
+  }
+  @media (max-width: 620px) {
+    .atlas-viewport { height: clamp(282px, min(86vw, 58svh), 450px); }
+    .atlas-canvas { --atlas-story-zoom: var(--stage-fit-width); --atlas-pin-font: 9.5px; }
+    .atlas-zoom { flex-wrap: wrap; }
+    .atlas-toolbar { gap: 6px; }
+    .atlas-control { padding-inline: 8px; gap: 4px; min-height: 38px; }
+    .atlas-step { min-width: 38px; }
+    .atlas-scale { min-width: 42px; }
+    .atlas-reset { margin-inline-start: 0; }
+    .atlas-region--vertical { left: 103.5%; }
+    .atlas-pin__label { padding: 1px 4px 1px; gap: 3px; letter-spacing: 0; }
+    .atlas-pin__label::before { display: none; }
+    .atlas-pin[data-pin-id='esupuleo'] { --atlas-label-shift: 8px !important; }
+    .atlas-pin[data-pin-id='tuohexier-plain'] { --atlas-label-shift: -22px !important; }
+    .atlas-pin[data-pin-id='tata-lake'] { --atlas-label-shift: 10px !important; }
+    .atlas-pin[data-pin-id='beilaihaibeizi'] { --atlas-label-shift: 18px !important; }
+  }
+  @media (max-width: 360px) {
+    .atlas-canvas { --atlas-pin-font: 9px; }
+    .atlas-region--vertical { left: 104%; font-size: 9.5px; }
+  }
+</style>
+
+<script>
+  import '../scripts/atlas';
+</script>

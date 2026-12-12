@@ -1,0 +1,25 @@
+---
+interface Props { title: string; tint?: string; class?: string; }
+const { title, tint, class: cls } = Astro.props;
+const vertical = Array.from(title).length <= 8 && /\p{Script=Han}/u.test(title);
+---
+<div class:list={['bookplate', { 'bookplate--vertical': vertical }, cls]} style={tint ? `--cover-ink:${tint}` : undefined} aria-hidden="true">
+  <span class="bookplate__title">{title}</span>
+</div>
+<style>
+  .bookplate {
+    position: relative; display: grid; place-items: center; isolation: isolate;
+    width: 100%; min-width: 0; aspect-ratio: 3 / 4; padding: 24% 22%;
+    background-color: var(--cover-ink, #233c41);
+    background-image: linear-gradient(100deg,#120d09a8,transparent 6%,#d3b78418 9%,transparent 13% 85%,#130f0b6b),
+      url('/images/library-bindings.webp');
+    background-size: 100% 100%,300% 100%; background-position: center,right; background-blend-mode: normal,soft-light;
+    border: 1px solid #645038; border-radius: 3px 1px 1px 3px;
+    box-shadow: inset 3px 0 1px #eacf9b3d, 1px 2px 4px #281d122b;
+  }
+  .bookplate::before,.bookplate::after { content: ''; position: absolute; pointer-events:none; }
+  .bookplate::before { inset: 5px; z-index: -1; background: url('../../styles/manuscript-tooling.svg') center / 100% 100% no-repeat; }
+  .bookplate::after { inset: 4px; background: url('../../styles/zencirek.svg') center / 100% 100% no-repeat; opacity: .86; }
+  .bookplate__title { color: #f5dfad; font: 600 1.04rem/1.55 var(--font-serif); text-align: center; text-wrap: balance; overflow-wrap: anywhere; min-width: 0; }
+  .bookplate--vertical .bookplate__title { writing-mode: vertical-rl; text-orientation: upright; line-height: 1.2; letter-spacing: .13em; }
+</style>

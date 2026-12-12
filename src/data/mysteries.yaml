@@ -1,0 +1,47 @@
+# 概述可在未设置进度时阅读。
+- id: nameless-title
+  order: 1
+  title: 赛德娜所借之书的题名
+  summary: 西奥在长椅上捡到赛德娜的藏书，赛德娜随后把书借给了他。
+  clues:
+    - text: 赛德娜认出西奥在长椅上捡到的书是自己的藏书。
+      chapter: 2
+    - text: 赛德娜把书借给西奥，并谈到这册书对她的影响。
+      chapter: 3
+  unresolved: 此书的题名以及它与《风之卡夫那》的关联，目前仍未交代。
+  related: [无名之书, 西奥·弗密斯, 赛德娜·布鲁]
+
+- id: amun-volume
+  order: 2
+  title: 阿蒙村旧书的去向
+  summary: 阿蒙村发现了一册发光的旧书。
+  clues:
+    - text: 发光的旧书引起了火情。西奥从火中找回的是赛德娜借给他的那册书。
+      chapter: 4
+      spoiler: 4
+  unresolved: 此册发光旧书的题名和去向至今未明。
+  related: [阿蒙村的发光旧书, 无名之书]
+
+- id: black-book
+  order: 3
+  title: 战时著述的署名
+  summary: 《黑之书》是民族大战期间产生影响的出版物。
+  clues:
+    - text: 旁白提到《黑之书》对民族大战的影响。
+      chapter: 8
+    - text: 随后的旁白述及战时的迫害与一项中途受阻的计划。
+      chapter: 8
+    - text: 课堂上，伊什托娅指出，《黑之书》原名《哈马那伊森的箴言》，由路盖伊撰写，其中捏造证据攻击霍比族。中央图书馆还保存着一部休伦语译本。
+      chapter: 31
+      spoiler: 31
+  related: [黑之书, 民族大战]
+
+- id: unnamed-sector
+  order: 4
+  title: 圆盘上留待辨认的一格
+  summary: 奈泽法帕雷哈圆盘的图解将灵力分列八格。
+  clues:
+    - text: 圆盘出现在博物馆展厅。随后出现的图解将其中一格标作「不明」。
+      chapter: 10
+  unresolved: 漫画目前尚未交代「不明」一格所对应的灵力。
+  related: [奈泽法帕雷哈圆盘, 灵力]

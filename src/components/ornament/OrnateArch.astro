@@ -1,0 +1,55 @@
+---
+import { thumbUrlFor } from '../../../scripts/entry-thumbs.mjs';
+
+interface Props {
+  src: string;
+  alt?: string;
+  eager?: boolean;
+  thumb?: boolean;
+}
+
+const { src, alt = '', eager, thumb = true } = Astro.props;
+const imgSrc = thumb ? thumbUrlFor(src) : src;
+const imgW = thumb ? 192 : 480;
+const imgH = thumb ? 256 : 640;
+---
+
+<span class="arch-ornate">
+  <span class="arch-ornate__mat arch-clip">
+    <img src={imgSrc} alt={alt} width={imgW} height={imgH} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+  </span>
+  <svg viewBox="0 0 66 86" fill="none" aria-hidden="true" focusable="false">
+    <use href="#ornate-arch-frame" />
+  </svg>
+</span>
+
+<style>
+  .arch-ornate {
+    position: relative;
+    display: block;
+    aspect-ratio: 66 / 86;
+    color: var(--illumination-gold);
+  }
+  .arch-ornate__mat {
+    position: absolute;
+    inset: 7.5% 7.3% 5.8%;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--arch-mat);
+  }
+  .arch-ornate__mat img {
+    width: 100%;
+    height: 100%;
+    object-fit: var(--arch-fit, cover);
+    object-position: var(--arch-position, center);
+    mix-blend-mode: multiply;
+    filter: var(--arch-img-filter);
+  }
+  .arch-ornate svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+</style>
