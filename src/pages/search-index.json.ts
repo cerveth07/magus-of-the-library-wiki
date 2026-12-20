@@ -8,6 +8,7 @@ import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { chapterLabel, entrySearchNames, getAllEntries, urlOf, sectionOf } from '../lib/wiki';
 import type { EntryIndexRow } from '../scripts/entry-index';
+import { fanVideo } from '../config/research';
 
 export const GET: APIRoute = async () => {
   const [all, articles] = await Promise.all([
@@ -36,6 +37,10 @@ export const GET: APIRoute = async () => {
   }));
   features.push({ t: '剧情疑点', u: '/research/mysteries/', s: '剧情疑点', c: '考',
     m: '汇整原作尚未揭晓的伏笔与已出现的线索，按阅读进度渐次展开。', n: ['剧情疑点', '馆藏待考录', '待考录'] });
+  features.push({ t: '馆外拾遗', u: '/research/', s: '专题', c: '拾',
+    m: '作者档案、剧情疑点、访谈考据与同人馆。', n: ['馆外拾遗', '访谈考据', '作者档案'] });
+  features.push({ t: fanVideo.title, u: '/research/#fanworks', s: '同人馆', c: '创',
+    m: `${fanVideo.creator} 的静止系 MAD，含轻微主线剧透。`, n: [fanVideo.title, fanVideo.creator, '同人馆', '同人创作', '静止系MAD', fanVideo.bvid] });
   return new Response(JSON.stringify([...rows, ...features]), {
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
   });

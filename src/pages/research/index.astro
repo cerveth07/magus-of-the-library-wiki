@@ -2,7 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHero from '../../components/layout/PageHero.astro';
-import { researchCategories } from '../../config/research';
+import { fanVideo, researchCategories } from '../../config/research';
 import { feedbackUrl } from '../../lib/feedback';
 import { entryUrl } from '../../lib/wiki-index.mjs';
 import { formatDate } from '../../lib/wiki';
@@ -19,15 +19,21 @@ for (const { data: { category } } of articles) {
   counts.set(category, (counts.get(category) ?? 0) + 1);
 }
 ---
-<BaseLayout title="访谈考据" description="泉光的作者资料，以及有关作品创作、现实原型和版本的文章。" kind="page">
-  <PageHero title="访谈考据" latin="Studia" art="/images/sec-books.webp" compact
-    description="从作者的创作谈、现实中的书籍工艺，到不同版本的阅读笔记。" />
+<BaseLayout title="馆外拾遗" description="查阅泉光的作者档案、剧情疑点、访谈译文与原型考据，欣赏读者的同人创作。" kind="page">
+  <PageHero title="馆外拾遗" latin="Miscellanea" art="/images/sec-books.webp" compact>
+    <nav class="sections" aria-label="馆外拾遗目录">
+      <a href="#author">作者档案</a>
+      <a href="#plot-mysteries">剧情疑点</a>
+      <a href="#research-list">访谈考据</a>
+      <a href="#fanworks">同人馆</a>
+    </nav>
+  </PageHero>
   <div class="container research">
     <section class="author paper-card paper-card--manuscript paper-card--interactive" id="author" aria-labelledby="author-title">
       <span class="folio-corners" aria-hidden="true"></span>
       <div class="author__heading">
-        <span class="author__label">作者档案</span>
-        <h2 class="catalog-title" id="author-title">泉光</h2>
+        <h2 class="author__label" id="author-title">作者档案</h2>
+        <p class="catalog-title">泉光</p>
         <small class="catalog-original" lang="ja">いずみ みつ</small>
       </div>
       <div class="author__bio">
@@ -56,7 +62,7 @@ for (const { data: { category } } of articles) {
     </section>
     <section class="research-catalog" aria-labelledby="research-list">
       <header class="ledger-head">
-        <h2 id="research-list">文章目录</h2>
+        <h2 id="research-list">访谈考据</h2>
         <span class="ledger-head__latin">Commentationes</span>
         <span class="ledger-head__note tnum">共 {articles.length} 篇</span>
       </header>
@@ -86,14 +92,45 @@ for (const { data: { category } } of articles) {
         <a class="btn" href={feedbackUrl('访谈考据投稿')}>投稿或补充线索</a>
       </div>
     </section>
+    <section id="fanworks" aria-labelledby="fanworks-title">
+      <header class="ledger-head">
+        <h2 id="fanworks-title">同人馆</h2>
+        <span class="ledger-head__latin">Opera Lectorum</span>
+      </header>
+      <article class="film paper-card paper-card--manuscript">
+        <span class="folio-corners" aria-hidden="true"></span>
+        <div class="film__screen">
+          <a class="film__poster" href={`https://www.bilibili.com/video/${fanVideo.bvid}/`}
+            aria-label={`播放《${fanVideo.title}》，含轻微主线剧透`}>
+            <img src={fanVideo.cover} alt="" width="1280" height="720" loading="lazy" />
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 13 35 24 18 35Z" fill="currentColor" /></svg>
+          </a>
+          <iframe hidden title={`哔哩哔哩播放器 · ${fanVideo.title}`}
+            data-src={`https://player.bilibili.com/player.html?bvid=${fanVideo.bvid}&autoplay=1&danmaku=0`}
+            allow="autoplay; picture-in-picture" allowfullscreen></iframe>
+        </div>
+        <div class="film__credits">
+          <p class="article-meta"><span class="article-meta__category">静止系 MAD</span><span class="tnum">{fanVideo.duration}</span></p>
+          <h3>{fanVideo.title}</h3>
+          <p>UP 主　{fanVideo.creator}</p>
+          <p>音乐　Mili《YUBIKIRI-GENMAN》</p>
+          <p class="film__warning">含轻微主线剧透</p>
+          <a href={`https://www.bilibili.com/video/${fanVideo.bvid}/`} target="_blank" rel="noopener">在哔哩哔哩观看 ↗</a>
+        </div>
+      </article>
+    </section>
   </div>
 </BaseLayout>
 <style>
   .research { max-width: 1080px; margin-top: 32px; }
+  .sections { display: flex; align-items: center; margin-top: 12px; }
+  .sections a { color: var(--night-ink); padding: 6px clamp(7px, 2.3vw, 24px); font-size: clamp(.84rem, 3.7vw, 1rem); }
+  .sections a + a { border-left: 1px solid color-mix(in srgb, var(--gold-bright) 45%, transparent); }
+  .sections a:hover { color: var(--gold-bright); text-decoration: underline; text-underline-offset: .3em; }
   .author { display: grid; grid-template-columns: minmax(130px, .36fr) 1fr; gap: clamp(16px,4vw,52px); align-items: center; padding: clamp(18px,3vw,34px); }
   .author__heading { border-inline-end: 1px solid var(--rule); }
   .author__label { color: var(--gold-ink); font: .82rem/1.5 var(--font-sans); }
-  .author__heading h2 { font-size: 2rem; margin-block: 4px; }
+  .author__heading .catalog-title { font-size: 2rem; font-weight: 700; line-height: 1.3; margin-block: 4px; }
   .author__bio p { color: var(--ink-2); text-wrap: pretty; }
   .author nav { display: flex; flex-wrap: wrap; column-gap: 18px; margin-top: 9px; }
   .author nav a { display: inline-flex; min-height: 36px; min-width: 36px; align-items: center; text-decoration: underline; font-size: var(--fs-sm); }
@@ -101,7 +138,24 @@ for (const { data: { category } } of articles) {
   .plot-mysteries p { margin-bottom: 10px; color: var(--ink-2); }
   .plot-mysteries ul { display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 0; list-style: none; }
   .plot-mysteries ul a { text-decoration: underline; text-underline-offset: .2em; }
-  .research-catalog { margin-top: clamp(30px, 5vw, 40px); }
+  .research-catalog, #fanworks { margin-top: clamp(30px, 5vw, 40px); }
+  .film { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: clamp(18px, 3vw, 36px); align-items: center; padding: clamp(14px, 2.4vw, 26px); }
+  .film__screen { aspect-ratio: 16 / 9; background: var(--night); outline: 1px solid var(--rule-strong); outline-offset: 3px; }
+  .film__poster, .film__poster img, .film iframe { display: block; width: 100%; height: 100%; border: 0; }
+  .film__poster { display: grid; place-items: center; position: relative; }
+  .film__poster svg {
+    position: absolute; width: clamp(50px, 6vw, 70px); border-radius: 50%; border: 1px solid var(--gold-bright);
+    color: var(--night-ink); background: color-mix(in srgb, var(--night) 84%, transparent);
+  }
+  .film__poster:is(:hover, :focus-visible) svg { color: var(--night); background: var(--gold-bright); }
+  .film__credits { color: var(--ink-2); font-size: var(--fs-sm); }
+  .film__credits h3 { color: var(--ink); font-size: clamp(1.18rem, 2vw, 1.55rem); margin: 8px 0 14px; text-wrap: balance; }
+  .film__warning { margin: 12px 0; color: var(--seal); }
+  .film__credits a { text-decoration: underline; text-underline-offset: .25em; }
+  @media (max-width: 780px) {
+    .film { grid-template-columns: minmax(0, 1fr); }
+    .film__credits { padding: 0 6px 6px; }
+  }
   .research .ledger-head { column-gap: clamp(8px, 2.5vw, 16px); }
   .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0; }
   .filters button { cursor: pointer; min-height: 32px; }
@@ -135,6 +189,17 @@ for (const { data: { category } } of articles) {
   }
 </style>
 <script>
+  const poster = document.querySelector<HTMLAnchorElement>('.film__poster')!;
+  const player = document.querySelector<HTMLIFrameElement>('.film iframe')!;
+  poster.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    player.src = player.dataset.src!;
+    poster.hidden = true;
+    player.hidden = false;
+    player.focus({ preventScroll: true });
+  });
+
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-research-filter]')];
   const rows = [...document.querySelectorAll<HTMLElement>('[data-research-category]')];
   const empty = document.querySelector<HTMLElement>('[data-research-empty]')!;

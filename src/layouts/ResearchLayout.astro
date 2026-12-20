@@ -33,9 +33,9 @@ const hasSpoilers = body.includes('data-spoiler');
       <nav class="crumbs" aria-label="位置" data-pagefind-ignore>
         <a href="/">首页</a>
         <span aria-hidden="true">◆</span>
-        <a href="/research/">访谈考据</a>
+        <a href="/research/">馆外拾遗</a>
         <span aria-hidden="true">◆</span>
-        <a href={'/research/?category=' + encodeURIComponent(d.category)}>{d.category}</a>
+        <a href={'/research/?category=' + encodeURIComponent(d.category) + '#research-list'}>{d.category}</a>
       </nav>
       <h1 data-pagefind-meta="title">{d.title}</h1>
       <p class="metadata">

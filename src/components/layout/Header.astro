@@ -13,7 +13,7 @@ const inside = [
 ];
 const outside = [
   { href: '/volumes/', label: '出版志', latin: 'Volumina' },
-  { href: '/research/', label: '访谈考据', latin: 'Studia' },
+  { href: '/research/', label: '馆外拾遗', latin: 'Miscellanea' },
 ];
 const isActive = (href: string) => path.startsWith(href);
 const inSection = SECTIONS.some((s) => isActive(`/${s.key}/`));

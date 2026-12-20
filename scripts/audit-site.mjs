@@ -351,6 +351,17 @@ async function userFlows() {
     report.flows.push('legacy catalogues reach search and legacy entry keeps its query and heading');
 
     await page.goto(base + '/research/');
+    assert.equal(await page.locator('h1').innerText(), '馆外拾遗');
+    assert.deepEqual(await page.locator('.research section h2').allTextContents(), ['作者档案', '剧情疑点', '访谈考据', '同人馆']);
+    await page.getByRole('link', { name: '同人馆', exact: true }).click();
+    await page.waitForURL(base + '/research/#fanworks');
+    const player = page.locator('#fanworks iframe');
+    assert.equal(await player.getAttribute('src'), null);
+    await page.route('https://player.bilibili.com/**', route => route.fulfill({ contentType: 'text/html', body: '<video></video>' }), { times: 1 });
+    await page.locator('#fanworks .film__poster').press('Enter');
+    await player.waitFor({ state: 'visible' });
+    assert.equal(new URL(await player.getAttribute('src')).searchParams.get('bvid'), 'BV1LSUYzZEsg');
+    report.flows.push('fan gallery anchor and keyboard activation of on-demand player');
     const firstMystery = page.locator('#plot-mysteries li a').first();
     const deepLink = await firstMystery.getAttribute('href');
     await firstMystery.click();
@@ -358,7 +369,7 @@ async function userFlows() {
     assert(await page.evaluate(() => !!document.getElementById(decodeURIComponent(location.hash.slice(1)))));
     await page.goto(base + deepLink.replace('/research/mysteries/', '/mysteries/'));
     await page.waitForURL(base + deepLink);
-    await page.getByRole('link', { name: '返回访谈考据' }).click();
+    await page.getByRole('link', { name: '返回馆外拾遗' }).click();
     await page.waitForURL(base + '/research/#plot-mysteries');
     report.flows.push('research mysteries section and legacy deep link');
     await page.goto(base + '/characters/shio-fumis/');
